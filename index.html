@@ -1692,11 +1692,11 @@
     function sortGames(list, clicks) {
       const copy = [...list];
       if (state.sort === "clicks") {
-        copy.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0) || Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(b.featured) - Number(a.featured));
+        copy.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0) || Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
       } else if (state.sort === "alpha") {
         copy.sort((a, b) => a.title.localeCompare(b.title));
       } else {
-        copy.sort((a, b) => Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(b.featured) - Number(a.featured));
+        copy.sort((a, b) => Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
       }
       return copy;
     }
