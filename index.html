@@ -1659,11 +1659,11 @@
 
     function renderFilters() {
       renderPillList(elSourceFilters, countBy("source"), (n) => state.source === n, (n) => {
-        state.source = n;
+        state.source = state.source === n ? "Todas" : n;
         render();
       });
       renderPillList(elFrictionFilters, countBy("friction"), (n) => state.friction === n, (n) => {
-        state.friction = n;
+        state.friction = state.friction === n ? "Todas" : n;
         render();
       });
       renderPillList(elTagFilters, getAllTags(), (n) => state.tags.has(n), (n) => {
@@ -1934,7 +1934,7 @@
           { name: "🏷️ R$ 75+ (Aguardar promo)", count: tier75Plus }
         ],
         (n) => steamState.priceFilter === n,
-        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+        (n) => { steamState.priceFilter = steamState.priceFilter === n ? "Todos" : n; renderSteamModal(); }
       );
 
       const tagCounts = new Map();
