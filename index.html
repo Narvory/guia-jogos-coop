@@ -505,6 +505,14 @@
       border-color: #66c0f4;
     }
 
+    .collections-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -630,12 +638,6 @@
         <p>Jogos online cooperativos e ports direto no navegador — sem complicação para entrar e jogar.</p>
       </div>
       <div class="header-actions">
-        <button id="open-steam-modal" class="library-btn" type="button">
-          🎮 Jogos Steam que o Narvory possui (36)
-        </button>
-        <button id="open-russos-modal" class="library-btn" type="button">
-          🪆 Coops Russos (7)
-        </button>
         <select id="sort-mode" class="sort-select" title="Ordenar jogos">
           <option value="featured">⭐ Principais primeiro</option>
           <option value="clicks">🔥 Mais clicados (neste navegador)</option>
@@ -673,6 +675,15 @@
         <div id="tag-filters" class="pills"></div>
       </div>
     </section>
+
+    <div class="collections-bar">
+      <button id="open-steam-modal" class="library-btn" type="button">
+        🎮 Jogos Steam que o Narvory possui (36)
+      </button>
+      <button id="open-russos-modal" class="library-btn" type="button">
+        🪆 Coops Russos (7)
+      </button>
+    </div>
 
     <div id="section-heading" class="section-heading"></div>
     <main id="games-grid" class="grid"></main>
