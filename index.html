@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none';" />
+  <title>Co-op Fácil · Guia de Jogos Online com Amigos</title>
+  <style>
+    :root {
+      --bg: #0b1116;
+      --surface: #121b22;
+      --surface-hover: #18242e;
+      --border: #233340;
+      --text: #e6eef4;
+      --muted: #8fa3b3;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #11241c 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 28px 18px 64px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-block h1 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-block p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stats-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-pill strong {
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+
+    .sort-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .pill .count {
+      font-size: 0.74rem;
+      opacity: 0.75;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .card.is-featured {
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #355066;
+      background: var(--surface-hover);
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #132a20 0%, #0f1b24 100%);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-fallback {
+      font-size: 2.2rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .cover-wrap.broken .card-cover { display: none; }
+    .cover-wrap.broken .cover-fallback { display: flex; }
+
+    .featured-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(11, 17, 22, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .clicks-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(11, 17, 22, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .card-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex: 1;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badges-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .source-badge {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      white-space: nowrap;
+    }
+
+    .mobile-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.12);
+      color: var(--purple);
+      border: 1px solid rgba(167, 139, 250, 0.28);
+      white-space: nowrap;
+    }
+
+    .players-badge {
+      font-size: 0.77rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .card p {
+      font-size: 0.87rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #b7c8d6;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .friction-badge {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .copy-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .play-btn {
+      text-decoration: none;
+      background: var(--accent);
+      color: #06210f;
+      font-weight: 700;
+      font-size: 0.83rem;
+      padding: 8px 13px;
+      border-radius: 8px;
+      transition: filter 0.15s;
+      white-space: nowrap;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .more-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 26px;
+    }
+
+    .more-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .more-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>🎮 Co-op Fácil · Lista com Amigos</h1>
+        <p>Jogos online cooperativos e ports direto no navegador — sem complicação para entrar e jogar.</p>
+      </div>
+      <div class="header-actions">
+        <select id="sort-mode" class="sort-select" title="Ordenar jogos">
+          <option value="featured">⭐ Principais primeiro</option>
+          <option value="clicks">🔥 Mais clicados (neste navegador)</option>
+          <option value="alpha">🔤 Ordem alfabética</option>
+        </select>
+        <div class="stats-pill">
+          Mostrando <strong id="visible-count">0</strong> de <span id="total-count">0</span> jogos
+        </div>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="search-row">
+        <input
+          id="search"
+          class="search-input"
+          type="search"
+          placeholder="Buscar em todos os 53 jogos (ex.: roblox, futebol, .io, party, terror, fps)..."
+        />
+        <button id="clear-filters" class="clear-btn" type="button">Limpar filtros</button>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Fonte / Plataforma</span>
+        <div id="source-filters" class="pills"></div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Fricção de Entrada</span>
+        <div id="friction-filters" class="pills"></div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Tags</span>
+        <div id="tag-filters" class="pills"></div>
+      </div>
+    </section>
+
+    <div id="section-heading" class="section-heading"></div>
+    <main id="games-grid" class="grid"></main>
+    <div id="more-wrap" class="more-wrap"></div>
+
+    <footer>
+      Atualizado em <span id="last-updated">2026-11-29</span> · Curadoria Narvory · Cliques salvos localmente neste navegador
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "narvory_coop_clicks_v1";
+
+    const GAMES = [
+      // === PRINCIPAIS (aparecem por padrão ao abrir) ===
+      {
+        id: "nfsu2",
+        featured: true,
+        title: "Need for Speed: Underground 2",
+        source: "Browser (WASM)",
+        friction: "📦 Arquivos (BYOG)",
+        mobile: true,
+        players: "Multiplayer Free Roam",
+        cover: "https://upload.wikimedia.org/wikipedia/en/1/10/Nfsu2-win-cover.jpg",
+        description: "Recompilação estática (NFSU2Recomp) em WebAssembly + WebGPU com free roam online, crews e corridas direto no navegador.",
+        tags: ["Corrida", "Multiplayer", "Recompilado", "Grátis"],
+        url: "https://nfsu2.xyz/"
+      },
+      {
+        id: "adventure-time-rpg",
+        featured: true,
+        title: "Adventure Time RPG (Hora de Aventura)",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 25 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-d15b12eef9af0c1c34b2937bc12145b3/768/432/Image/Webp/noFilter",
+        description: "Action RPG na Terra de Ooo: junte-se a Finn e Jake para enfrentar hordas, mega-chefes, Dungeon Train e missões em grupo.",
+        tags: ["RPG", "Ação", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/118915268278945/Adventure-Time-RPG"
+      },
+      {
+        id: "illegal-soccer",
+        featured: true,
+        title: "Futebol Proibido (Illegal Soccer)",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-071caba480a152d2700b0838b3108f94/500/280/Image/Jpeg/noFilter",
+        description: "Futebol caótico sem juiz com armas, ganchos, jetpacks e armadilhas — só entrar no servidor com os amigos e jogar.",
+        tags: ["Futebol", "Esporte", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/126987974021910/Illegal-Soccer"
+      },
+      {
+        id: "bo1-zombies",
+        featured: true,
+        title: "Call of Duty: Black Ops 1 Zombies",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Co-op Online",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/42700/header.jpg",
+        description: "Modo Zombies clássico portado para o navegador via WebAssembly para sobreviver a hordas em grupo.",
+        tags: ["FPS", "Zombies", "Co-op", "Grátis"],
+        url: "https://vel.gg/bo1z"
+      },
+
+      // === NOVOS ROBLOX CO-OP MAPEADOS ===
+      {
+        id: "pressure",
+        featured: false,
+        title: "Pressure",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-d1c2185252b44ef983fb68b650296ba1/768/432/Image/Png/noFilter",
+        description: "Terror cooperativo subaquático inspirado em Doors/SCP — explore instalações sombrias e sobreviva em equipe.",
+        tags: ["Terror", "Sobrevivência", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/12411473842/Pressure"
+      },
+      {
+        id: "kart-wars",
+        featured: false,
+        title: "Kart Wars!",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 12 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-96b8e1c6e65623fa3762b82cce32173c/768/432/Image/Png/noFilter",
+        description: "Corrida caótica de kart com power-ups, itens explosivos e pistas malucas para jogar com a galera.",
+        tags: ["Corrida", "Party", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/116846107054100/Kart-Wars"
+      },
+      {
+        id: "grace",
+        featured: false,
+        title: "Grace",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-243b8a1b24373d6b4880c639480df9b0/768/432/Image/Png/noFilter",
+        description: "Sobrevivência frenética de terror em salas procedurais onde o ritmo acelera sem parar.",
+        tags: ["Terror", "Sobrevivência", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/138837502355157/Grace"
+      },
+      {
+        id: "clean-crew",
+        featured: false,
+        title: "Clean Crew",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-bc5b9f488f944f04cb1efd0dce40f268/768/432/Image/Png/noFilter",
+        description: "Survival horror cooperativo onde o grupo precisa limpar apartamentos abandonados e sobreviver juntos.",
+        tags: ["Terror", "Co-op", "Sobrevivência", "Grátis"],
+        url: "https://www.roblox.com/pt/games/128637868413472/Clean-Crew"
+      },
+      {
+        id: "clean-the-bugs",
+        featured: false,
+        title: "Clean The Bugs",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 12 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-049c0fec4b77119ee1147357433006fe/768/432/Image/Png/noFilter",
+        description: "Equipe de exterminadores enfrentando infestações gigantes de insetos em mapas cooperativos.",
+        tags: ["Ação", "Co-op", "Party", "Grátis"],
+        url: "https://www.roblox.com/pt/games/126810262789538/Clean-The-Bugs"
+      },
+      {
+        id: "finish-the-word",
+        featured: false,
+        title: "Finish The Word!",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 25 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-4ee7605b16e2f1f01123e2cd7372c47a/768/432/Image/Png/noFilter",
+        description: "Party game rápido de corrente de palavras: continue a sequência usando a última letra antes do tempo acabar.",
+        tags: ["Party", "Casual", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/91704854174760/Finish-The-Word"
+      },
+      {
+        id: "diner-chaos",
+        featured: false,
+        title: "Diner Chaos",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-1a6c4eabae2217f8ad060e490e91b61a/768/432/Image/Png/noFilter",
+        description: "Jogo cooperativo estilo Overcooked em lanchonete neon: prepare hambúrgueres, pizzas e fritas sem deixar o salão cair.",
+        tags: ["Cozinha", "Co-op", "Party", "Grátis"],
+        url: "https://www.roblox.com/pt/games/73993068533278/Diner-Chaos"
+      },
+      {
+        id: "revolver-arena",
+        featured: false,
+        title: "Revolver Arena",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-12208d34fadc8fc73653e6261cd86b28/768/432/Image/Png/noFilter",
+        description: "Shooter rápido de revólver com abate em 1 tiro, movimentação ágil e partidas curtas entre amigos.",
+        tags: ["FPS", "Ação", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/108419873026523/Revolver-Arena"
+      },
+      {
+        id: "untitled-bakery",
+        featured: false,
+        title: "Untitled Bakery",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-f741599de39a268e1ce9e4a4266378c3/768/432/Image/Png/noFilter",
+        description: "Asse pães, atenda clientes e administre uma padaria vitoriana em grupo.",
+        tags: ["Cozinha", "Co-op", "Casual", "Grátis"],
+        url: "https://www.roblox.com/pt/games/111935287900141/Untitled-Bakery"
+      },
+      {
+        id: "delusional-office",
+        featured: false,
+        title: "Delusional Office",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 200 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-be010113a4ba3c0e4f9c5dd1de0465ca/768/432/Image/Png/noFilter",
+        description: "Sobrevivência caótica em um escritório surreal cheio de entidades e salas imprevisíveis.",
+        tags: ["Terror", "Sobrevivência", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/18749553947/Delusional-Office"
+      },
+      {
+        id: "pordier-at-war",
+        featured: false,
+        title: "Pordier at War",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: false,
+        players: "Até 90 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-4119e67d24a0b0afb235f5be6b1f4471/768/432/Image/Png/noFilter",
+        description: "FPS tático de guerra e alta fantasia em campos de batalha gerados proceduralmente.",
+        tags: ["FPS", "Estratégia", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/8791578652/Pordier-at-War"
+      },
+      {
+        id: "monster-madness",
+        featured: false,
+        title: "Monster Madness Survival",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 10 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-c36125da6914e0e92c45e3f85c3568a1/768/432/Image/Png/noFilter",
+        description: "Defenda a cidade contra hordas de monstros em modo cooperativo.",
+        tags: ["Ação", "Co-op", "Sobrevivência", "Grátis"],
+        url: "https://www.roblox.com/pt/games/2819471801/Monster-Madness-Survival"
+      },
+      {
+        id: "titanic-sos",
+        featured: false,
+        title: "Titanic SOS",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 70 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-c4e68d7e49b3407013ad5dd443eae7a9/768/432/Image/Png/noFilter",
+        description: "Simulação de sobrevivência e roleplay durante o naufrágio do Titanic para jogar em grupo.",
+        tags: ["Sobrevivência", "Casual", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/8819753772/Titanic-SOS"
+      },
+      {
+        id: "a-broken-dream",
+        featured: false,
+        title: "A Broken Dream",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 40 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-b8a1ecc76cbc93c048781534047ae797/768/432/Image/Png/noFilter",
+        description: "Jogo narrativo com terror psicológico inspirado em espaços liminares e dreamcore.",
+        tags: ["Terror", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/96775630583143/A-Broken-Dream"
+      },
+      {
+        id: "project-apex",
+        featured: false,
+        title: "PROJECT APEX",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: false,
+        players: "Até 80 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-942fc552760ce989a03e3ac2363e948a/768/432/Image/Png/noFilter",
+        description: "Combate PvP experimental com habilidades de bioengenharia e movimentação avançada.",
+        tags: ["Ação", "FPS", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/15509312676/PROJECT-APEX"
+      },
+      {
+        id: "one-more-night",
+        featured: false,
+        title: "One More Night",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-27435cbfe4610cefe3236bde219c289e/768/432/Image/Png/noFilter",
+        description: "Roguelike cooperativo frenético de sobrevivência em escritório — aprenda com o caos e tente de novo.",
+        tags: ["Terror", "Co-op", "Sobrevivência", "Grátis"],
+        url: "https://www.roblox.com/pt/games/124686892107265/One-More-Night"
+      },
+      {
+        id: "men-at-arms",
+        featured: false,
+        title: "Men At Arms PvE",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 20 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-2c1e1ef4f0ef788fe99f3d7bb9251a49/768/432/Image/Png/noFilter",
+        description: "Slasher medieval PvE cooperativo contra hordas — evolua de camponês a cavaleiro com seus amigos.",
+        tags: ["Ação", "RPG", "Co-op", "Grátis"],
+        url: "https://www.roblox.com/pt/games/14345357026/Men-At-Arms-PvE"
+      },
+      {
+        id: "guts-blackpowder",
+        featured: false,
+        title: "Guts & Blackpowder",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 20 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-6023d9894ebaedbbbbd81decee0cfc3c/768/432/Image/Png/noFilter",
+        description: "Sobrevivência cooperativa contra hordas de zumbis ambientada nas Guerras Napoleônicas.",
+        tags: ["Zombies", "Co-op", "FPS", "Grátis"],
+        url: "https://www.roblox.com/pt/games/12334109280/Guts-Blackpowder"
+      },
+      {
+        id: "tumble-dash",
+        featured: false,
+        title: "Tumble Dash",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-392d6202f63d44c40211ce3875931840/768/432/Image/Png/noFilter",
+        description: "Party game de pular, mergulhar, bater e não ser acertado — leve e rápido para Desktop e Mobile.",
+        tags: ["Party", "Casual", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/140059366102425/Tumble-Dash"
+      },
+      {
+        id: "wings-fight",
+        featured: false,
+        title: "Wings Fight [BOSS]",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 10 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-1509074d0d2984b79ec48dbaede69b23/768/432/Image/Png/noFilter",
+        description: "Combate aéreo arcade com mais de 30 aviões e chefes cooperativos como a Fortaleza Voadora.",
+        tags: ["Ação", "Co-op", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/88661816960259/Wings-Fight"
+      },
+      {
+        id: "bloxstrike",
+        featured: false,
+        title: "BloxStrike [ZOMBIES!]",
+        source: "Roblox",
+        friction: "👤 Conta grátis",
+        mobile: true,
+        players: "Até 14 jogadores",
+        cover: "https://tr.rbxcdn.com/180DAY-5de034057184c82666b530ef54e2898e/768/432/Image/Png/noFilter",
+        description: "FPS tático 5v5 estilo Counter-Strike no Roblox (com modo Zombies), economia de rodadas e desarme de bomba.",
+        tags: ["FPS", "Zombies", "Multiplayer", "Grátis"],
+        url: "https://www.roblox.com/pt/games/114234929420007/BloxStrike"
+      },
+
+      // === OUTROS BROWSER (WASM) MAPEADOS ===
+      {
+        id: "pes6",
+        featured: false,
+        title: "PES 6 (Pro Evolution Soccer 6)",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer / Local",
+        cover: "https://upload.wikimedia.org/wikipedia/en/0/0f/PES6.jpg",
+        description: "Clássico do futebol rodando direto no navegador via WebAssembly, sem emulador nem instalação.",
+        tags: ["Futebol", "Esporte", "Multiplayer", "Grátis"],
+        url: "https://pes6.optijuegos.net"
+      },
+      {
+        id: "cs16",
+        featured: false,
+        title: "Counter-Strike 1.6 (CSJS)",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer Online",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/10/header.jpg",
+        description: "CS 1.6 clássico em WebAssembly/WebGL com servidores online e suporte a partidas rápidas entre amigos.",
+        tags: ["FPS", "Multiplayer", "Grátis"],
+        url: "https://csjs.live"
+      },
+      {
+        id: "halo-ce",
+        featured: false,
+        title: "Halo: Combat Evolved",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer / Co-op",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/976730/header.jpg",
+        description: "Port web de Halo CE rodando direto no navegador com suporte a partidas multiplayer.",
+        tags: ["FPS", "Co-op", "Multiplayer", "Grátis"],
+        url: "https://mitchellhynes.com/halo/"
+      },
+      {
+        id: "half-life",
+        featured: false,
+        title: "Half-Life",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer Online",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/70/header.jpg",
+        description: "Engine Xash3D compilada em WebAssembly — clássico de ação e multiplayer direto na aba.",
+        tags: ["FPS", "Multiplayer", "Grátis"],
+        url: "https://pixelsuft.github.io/hl/"
+      },
+      {
+        id: "quake3",
+        featured: false,
+        title: "Quake III Arena",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer Online",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2200/header.jpg",
+        description: "Arena shooter frenético compilado para WebAssembly — ótimo para partidas rápidas com a galera.",
+        tags: ["FPS", "Multiplayer", "Grátis"],
+        url: "https://q3.pieter.com"
+      },
+      {
+        id: "diablo",
+        featured: false,
+        title: "Diablo (DevilutionX Web)",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Co-op / Single",
+        cover: "https://upload.wikimedia.org/wikipedia/en/3/3a/Diablo_Coverart.png",
+        description: "Engenharia reversa do Diablo 1 (DevilutionX) compilada em WebAssembly para rodar direto no navegador.",
+        tags: ["RPG", "Co-op", "Recompilado", "Grátis"],
+        url: "https://johnmilril.github.io/diablo_web/"
+      },
+      {
+        id: "red-alert-2",
+        featured: false,
+        title: "Command & Conquer: Red Alert 2",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer Online",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2229850/header.jpg",
+        description: "Chrono Divide: recriação web do clássico de estratégia em tempo real com partidas online.",
+        tags: ["Estratégia", "Multiplayer", "Grátis"],
+        url: "https://chronodivide.com"
+      },
+      {
+        id: "crash-bash",
+        featured: false,
+        title: "Crash Bash Online",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Party / Multiplayer",
+        cover: "https://upload.wikimedia.org/wikipedia/en/6/68/CrashBashCover.png",
+        description: "Minigames caóticos estilo party game direto no navegador para jogar com amigos.",
+        tags: ["Party", "Multiplayer", "Grátis"],
+        url: "https://crashbash.app"
+      },
+      {
+        id: "hedgewars",
+        featured: false,
+        title: "Hedgewars (WebWars)",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Multiplayer / Turnos",
+        cover: "https://commons.wikimedia.org/wiki/Special:FilePath/Hedgewars_screenshot-2021.png",
+        description: "Estilo Worms clássico por turnos, leve e muito divertido para jogar em grupo no navegador.",
+        tags: ["Estratégia", "Party", "Multiplayer", "Grátis"],
+        url: "https://webwars.link"
+      },
+      {
+        id: "minecraft",
+        featured: false,
+        title: "Minecraft 1.8.8 (Web)",
+        source: "Browser (WASM)",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Co-op / Sandbox",
+        cover: "https://upload.wikimedia.org/wikipedia/pt/9/9c/Minecraft_capa.png",
+        description: "Versão clássica 1.8.8 rodando direto no navegador via WebAssembly, sem instalar launcher.",
+        tags: ["Sandbox", "Co-op", "Multiplayer", "Grátis"],
+        url: "https://wasmarcade.com/minecraft"
+      },
+      {
+        id: "gta3",
+        featured: false,
+        title: "GTA III (re3 WASM)",
+        source: "Browser (WASM)",
+        friction: "📦 Arquivos (BYOG)",
+        mobile: false,
+        players: "Single Player",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1546970/header.jpg",
+        description: "Código-fonte obtido por engenharia reversa (re3) compilado em WebAssembly direto na aba.",
+        tags: ["Mundo Aberto", "Recompilado", "Grátis"],
+        url: "https://wasmarcade.com/gta3"
+      },
+      {
+        id: "gta-vc",
+        featured: false,
+        title: "GTA Vice City (reVC WASM)",
+        source: "Browser (WASM)",
+        friction: "📦 Arquivos (BYOG)",
+        mobile: false,
+        players: "Single Player",
+        cover: "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1546990/header.jpg",
+        description: "Engenharia reversa do Vice City (reVC) rodando nativamente no navegador via WebAssembly.",
+        tags: ["Mundo Aberto", "Recompilado", "Grátis"],
+        url: "https://joncodeofficial.github.io/gta-vice-city-wasm/"
+      },
+      {
+        id: "simpsons-hit-run",
+        featured: false,
+        title: "The Simpsons: Hit & Run",
+        source: "Browser (WASM)",
+        friction: "📦 Arquivos (BYOG)",
+        mobile: false,
+        players: "Single Player",
+        cover: "https://upload.wikimedia.org/wikipedia/en/5/5f/The_Simpsons_Hit_and_Run_cover.png",
+        description: "Port recompilado em WebAssembly do clássico mundo aberto dos Simpsons direto no navegador.",
+        tags: ["Mundo Aberto", "Recompilado", "Grátis"],
+        url: "https://shar-wasm.cjoseph.workers.dev/?skipmovie"
+      },
+
+      // === JOGOS .IO & PARTY INSTANTÂNEOS (1 CLIQUE) ===
+      {
+        id: "gartic-phone",
+        featured: false,
+        title: "Gartic Phone",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 30+ jogadores",
+        cover: "https://www.google.com/s2/favicons?domain=garticphone.com&sz=256",
+        description: "Telefone sem fio desenhado — escreva frases bizarras, desenhe e ria em grupo direto na call.",
+        tags: ["Party", "Desenho", "Co-op", "Grátis"],
+        url: "https://garticphone.com/"
+      },
+      {
+        id: "skribbl",
+        featured: false,
+        title: "Skribbl.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 12 jogadores",
+        cover: "https://skribbl.io/img/thumbnail.png",
+        description: "Imagem & Ação clássico com sala privada e lista customizada de palavras para jogar com amigos.",
+        tags: ["Party", "Desenho", "Multiplayer", "Grátis"],
+        url: "https://skribbl.io/"
+      },
+      {
+        id: "gartic-io",
+        featured: false,
+        title: "Gartic.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 50 jogadores",
+        cover: "https://www.google.com/s2/favicons?domain=gartic.io&sz=256",
+        description: "Salas temáticas de desenho e adivinhação em português com criação rápida de lobby privado.",
+        tags: ["Party", "Desenho", "Multiplayer", "Grátis"],
+        url: "https://gartic.io/"
+      },
+      {
+        id: "make-it-meme",
+        featured: false,
+        title: "Make It Meme",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 12 jogadores",
+        cover: "https://makeitmeme.com/header.webp",
+        description: "Crie legendas para memes aleatórios contra o relógio e vote no mais engraçado da sala.",
+        tags: ["Party", "Casual", "Multiplayer", "Grátis"],
+        url: "https://makeitmeme.com/"
+      },
+      {
+        id: "jklm-fun",
+        featured: false,
+        title: "JKLM.fun (BombParty & PopSauce)",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Grupo livre",
+        cover: "https://jklm.fun/images/icon512.png",
+        description: "Digite palavras antes da bomba explodir (BombParty) ou adivinhe imagens de cultura pop (PopSauce).",
+        tags: ["Party", "Casual", "Multiplayer", "Grátis"],
+        url: "https://jklm.fun/"
+      },
+      {
+        id: "codenames",
+        featured: false,
+        title: "Codenames Online",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "4+ jogadores",
+        cover: "https://codenames.game/img/ogimage.png",
+        description: "Versão oficial do jogo de tabuleiro em equipes conectando palavras por pistas de 1 palavra.",
+        tags: ["Tabuleiro", "Estratégia", "Co-op", "Grátis"],
+        url: "https://codenames.game/"
+      },
+      {
+        id: "colonist",
+        featured: false,
+        title: "Colonist.io (Catan)",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 4 jogadores",
+        cover: "https://cdn.colonist.io/dist/assets/square_logo_mobile.3cb79861ce292c48d8bb.png",
+        description: "Alternativa gratuita e fluida de Settlers of Catan direto no navegador com salas privadas.",
+        tags: ["Tabuleiro", "Estratégia", "Multiplayer", "Grátis"],
+        url: "https://colonist.io/"
+      },
+      {
+        id: "richup",
+        featured: false,
+        title: "Richup.io (Banco Imobiliário)",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://www.google.com/s2/favicons?domain=richup.io&sz=256",
+        description: "Monopoly moderno no navegador com salas privadas rápidas para jogar com amigos.",
+        tags: ["Tabuleiro", "Estratégia", "Multiplayer", "Grátis"],
+        url: "https://richup.io/"
+      },
+      {
+        id: "playingcards",
+        featured: false,
+        title: "PlayingCards.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "2–8 jogadores",
+        cover: "https://playingcards.io/img/card.png",
+        description: "Mesa virtual sincronizada com baralho, Truco, Uno, Damas e jogos customizados por link.",
+        tags: ["Tabuleiro", "Casual", "Multiplayer", "Grátis"],
+        url: "https://playingcards.io/"
+      },
+      {
+        id: "smashkarts",
+        featured: false,
+        title: "Smash Karts",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Até 8 jogadores",
+        cover: "https://smashkarts.io/images/icon-144.png",
+        description: "Mario Kart + arena de batalha 3D em WebGL com criação de sala privada para amigos.",
+        tags: ["Corrida", "Ação", "Multiplayer", "Grátis"],
+        url: "https://smashkarts.io/"
+      },
+      {
+        id: "krunker",
+        featured: false,
+        title: "Krunker.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Até 16 jogadores",
+        cover: "https://assets.krunker.io/promo/og_1200x630.jpg",
+        description: "FPS frenético estilo CS + Minecraft que roda liso em qualquer PC via WebGL com salas privadas.",
+        tags: ["FPS", "Ação", "Multiplayer", "Grátis"],
+        url: "https://krunker.io/"
+      },
+      {
+        id: "bloxd",
+        featured: false,
+        title: "Bloxd.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Grupo / Salas",
+        cover: "https://bloxd.io/textures/miscImages/bloxd_io_free_online_games.jpg",
+        description: "Voxel estilo Minecraft no navegador com Survival, Bedwars, Skyblock e Parkour em grupo.",
+        tags: ["Sandbox", "Co-op", "Multiplayer", "Grátis"],
+        url: "https://bloxd.io/"
+      },
+      {
+        id: "bonk",
+        featured: false,
+        title: "Bonk.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Até 8 jogadores",
+        cover: "https://www.google.com/s2/favicons?domain=bonk.io&sz=256",
+        description: "Jogo de física 2D hilário: empurre seus amigos para fora da arena em centenas de mapas.",
+        tags: ["Party", "Ação", "Multiplayer", "Grátis"],
+        url: "https://bonk.io/"
+      },
+      {
+        id: "tetrio",
+        featured: false,
+        title: "TETR.IO",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: false,
+        players: "Sala customizada",
+        cover: "https://tetr.io/res/tetrio_social.png",
+        description: "Tetris competitivo moderno e ultra responsivo com salas privadas configuráveis por link.",
+        tags: ["Casual", "Party", "Multiplayer", "Grátis"],
+        url: "https://tetr.io/"
+      },
+      {
+        id: "territorial",
+        featured: false,
+        title: "Territorial.io",
+        source: "Jogos .io",
+        friction: "⚡ 1 clique",
+        mobile: true,
+        players: "Equipes / Custom",
+        cover: "https://www.google.com/s2/favicons?domain=territorial.io&sz=256",
+        description: "Estratégia rápida de conquista de território em mapa-múndi com modo customizado em equipe.",
+        tags: ["Estratégia", "Multiplayer", "Grátis"],
+        url: "https://territorial.io/"
+      }
+    ];
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(raw) {
+      try {
+        const parsed = new URL(raw);
+        return parsed.protocol === "https:" ? parsed.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+
+    function loadClicks() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function recordClick(id) {
+      const clicks = loadClicks();
+      clicks[id] = (clicks[id] || 0) + 1;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(clicks));
+      } catch {}
+    }
+
+    const state = {
+      search: "",
+      source: "Todas",
+      friction: "Todas",
+      tags: new Set(),
+      showAll: false,
+      sort: "featured"
+    };
+
+    const elSearch = document.getElementById("search");
+    const elClear = document.getElementById("clear-filters");
+    const elSort = document.getElementById("sort-mode");
+    const elSourceFilters = document.getElementById("source-filters");
+    const elFrictionFilters = document.getElementById("friction-filters");
+    const elTagFilters = document.getElementById("tag-filters");
+    const elSectionHeading = document.getElementById("section-heading");
+    const elGrid = document.getElementById("games-grid");
+    const elMoreWrap = document.getElementById("more-wrap");
+    const elVisibleCount = document.getElementById("visible-count");
+    const elTotalCount = document.getElementById("total-count");
+
+    function hasActiveFilters() {
+      return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.tags.size > 0;
+    }
+
+    function countBy(field) {
+      const counts = new Map();
+      GAMES.forEach((g) => counts.set(g[field], (counts.get(g[field]) || 0) + 1));
+      return [
+        { name: "Todas", count: GAMES.length },
+        ...Array.from(counts.entries())
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([name, count]) => ({ name, count }))
+      ];
+    }
+
+    function getAllTags() {
+      const counts = new Map();
+      GAMES.forEach((g) => (g.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+      return Array.from(counts.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, count]) => ({ name, count }));
+    }
+
+    function renderPillList(container, items, isActive, onClick, prefix = "") {
+      container.innerHTML = "";
+      items.forEach(({ name, count }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `pill ${isActive(name) ? "active" : ""}`;
+        btn.innerHTML = `${prefix}${name} <span class="count">(${count})</span>`;
+        btn.addEventListener("click", () => onClick(name));
+        container.appendChild(btn);
+      });
+    }
+
+    function renderFilters() {
+      renderPillList(elSourceFilters, countBy("source"), (n) => state.source === n, (n) => {
+        state.source = n;
+        render();
+      });
+      renderPillList(elFrictionFilters, countBy("friction"), (n) => state.friction === n, (n) => {
+        state.friction = n;
+        render();
+      });
+      renderPillList(elTagFilters, getAllTags(), (n) => state.tags.has(n), (n) => {
+        if (state.tags.has(n)) state.tags.delete(n);
+        else state.tags.add(n);
+        render();
+      }, "#");
+    }
+
+    function matches(game) {
+      if (state.source !== "Todas" && game.source !== state.source) return false;
+      if (state.friction !== "Todas" && game.friction !== state.friction) return false;
+      for (const t of state.tags) {
+        if (!(game.tags || []).includes(t)) return false;
+      }
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        const hay = [game.title, game.source, game.friction, game.description, game.players, ...(game.tags || [])]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function sortGames(list, clicks) {
+      const copy = [...list];
+      if (state.sort === "clicks") {
+        copy.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0) || Number(b.featured) - Number(a.featured));
+      } else if (state.sort === "alpha") {
+        copy.sort((a, b) => a.title.localeCompare(b.title));
+      } else {
+        copy.sort((a, b) => Number(b.featured) - Number(a.featured));
+      }
+      return copy;
+    }
+
+    function renderGames() {
+      const clicks = loadClicks();
+      const filtering = hasActiveFilters();
+      const matching = sortGames(GAMES.filter(matches), clicks);
+
+      const hiddenCount = GAMES.filter((g) => !g.featured).length;
+      const showingFeaturedOnly = !filtering && !state.showAll && state.sort !== "clicks";
+      const visible = showingFeaturedOnly ? matching.filter((g) => g.featured) : matching;
+
+      elTotalCount.textContent = GAMES.length;
+      elVisibleCount.textContent = visible.length;
+
+      if (showingFeaturedOnly) {
+        elSectionHeading.textContent = "⭐ Principais do Grupo (mais jogados / recomendados)";
+      } else if (filtering) {
+        elSectionHeading.textContent = `🔎 Resultados filtrados (${visible.length})`;
+      } else {
+        elSectionHeading.textContent = `📚 Todos os jogos mapeados (${visible.length})`;
+      }
+
+      if (!visible.length) {
+        elGrid.innerHTML = `
+          <div class="empty-state">
+            Nenhum jogo encontrado com esses filtros. Tente limpar a busca ou trocar a fonte.
+          </div>
+        `;
+      } else {
+        elGrid.innerHTML = visible.map((g) => {
+          const c = clicks[g.id] || 0;
+          const title = escapeHtml(g.title);
+          const desc = escapeHtml(g.description);
+          const source = escapeHtml(g.source);
+          const players = escapeHtml(g.players);
+          const friction = escapeHtml(g.friction);
+          const cover = safeUrl(g.cover);
+          const url = safeUrl(g.url);
+          const id = escapeHtml(g.id);
+          return `
+            <article class="card ${g.featured ? "is-featured" : ""}">
+              <div class="cover-wrap">
+                <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+                <div class="cover-fallback">🎮</div>
+                ${g.featured ? `<span class="featured-badge">⭐ Principal</span>` : ""}
+                ${c > 0 ? `<span class="clicks-badge">🔥 ${c}x</span>` : ""}
+              </div>
+              <div class="card-body">
+                <div class="card-top">
+                  <div class="badges-left">
+                    <span class="source-badge">${source}</span>
+                    ${g.mobile ? `<span class="mobile-badge">📱 Mobile</span>` : ""}
+                  </div>
+                  <span class="players-badge">👥 ${players}</span>
+                </div>
+                <h2>${title}</h2>
+                <p>${desc}</p>
+                <div class="tags">
+                  ${(g.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+                </div>
+                <div class="card-footer">
+                  <span class="friction-badge">${friction}</span>
+                  <div class="footer-btns">
+                    <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                    <a class="play-btn" data-id="${id}" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        elGrid.querySelectorAll(".card-cover").forEach((img) => {
+          img.addEventListener("error", () => {
+            img.parentElement.classList.add("broken");
+          });
+        });
+
+        elGrid.querySelectorAll(".play-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            recordClick(btn.getAttribute("data-id"));
+            setTimeout(renderGames, 80);
+          });
+        });
+
+        elGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const title = btn.getAttribute("data-title");
+            const url = btn.getAttribute("data-url");
+            const text = `Bora jogar ${title}? 👉 ${url}`;
+            try {
+              await navigator.clipboard.writeText(text);
+              const old = btn.textContent;
+              btn.textContent = "Copiado! ✅";
+              setTimeout(() => { btn.textContent = old; }, 1500);
+            } catch {
+              prompt("Copie o convite:", text);
+            }
+          });
+        });
+      }
+
+      elMoreWrap.innerHTML = "";
+      if (!filtering && state.sort !== "clicks" && hiddenCount > 0) {
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "more-btn";
+        moreBtn.textContent = state.showAll
+          ? "Recolher e mostrar só os principais"
+          : `Ver mais (${hiddenCount} outros jogos mapeados)`;
+        moreBtn.addEventListener("click", () => {
+          state.showAll = !state.showAll;
+          renderGames();
+        });
+        elMoreWrap.appendChild(moreBtn);
+      }
+    }
+
+    function render() {
+      renderFilters();
+      renderGames();
+    }
+
+    elSearch.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderGames();
+    });
+
+    elSort.addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      renderGames();
+    });
+
+    elClear.addEventListener("click", () => {
+      state.search = "";
+      state.source = "Todas";
+      state.friction = "Todas";
+      state.tags.clear();
+      state.showAll = false;
+      state.sort = "featured";
+      elSearch.value = "";
+      elSort.value = "featured";
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
