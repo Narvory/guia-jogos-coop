@@ -1741,6 +1741,11 @@
           const badge = g.superStar
             ? `<span class="superstar-badge">🌟 SUPER STAR</span>`
             : (g.featured ? `<span class="featured-badge">⭐ Principal</span>` : "");
+          const hasPrice = Boolean(g.price);
+          const isPaid = hasPrice && parseBrlPrice(g.price) > 0;
+          const priceHtml = hasPrice
+            ? (g.discount ? `<span class="price-strike">${escapeHtml(g.price)}</span> ${escapeHtml(g.promoPrice)}` : escapeHtml(g.price))
+            : "";
           return `
             <article class="card ${g.superStar ? "is-superstar" : (g.featured ? "is-featured" : "")}">
               <div class="cover-wrap">
@@ -1753,6 +1758,7 @@
                 <div class="card-top">
                   <div class="badges-left">
                     <span class="source-badge">${source}</span>
+                    ${hasPrice ? `<span class="price-badge ${isPaid ? "paid" : ""}">${priceHtml}</span>` : ""}
                     ${g.mobile ? `<span class="mobile-badge">📱 Mobile</span>` : ""}
                     ${g.rpt ? `<span class="rpt-badge">🎮 Remote Play</span>` : ""}
                     ${g.discount ? `<span class="sale-badge">🔥 -${Number(g.discount)}% PROMO</span>` : ""}
@@ -1766,7 +1772,7 @@
                   ${(g.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
                 </div>
                 <div class="card-footer">
-                  <span class="friction-badge">${g.discount ? `<span class="price-strike">${escapeHtml(g.price)}</span> ${escapeHtml(g.promoPrice)}` : friction}</span>
+                  <span class="friction-badge">${friction}</span>
                   <div class="footer-btns">
                     <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
                     ${url ? `<a class="play-btn" data-id="${id}" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>` : ""}
