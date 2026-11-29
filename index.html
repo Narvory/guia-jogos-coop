@@ -229,6 +229,25 @@
       border-color: rgba(34, 197, 94, 0.35);
     }
 
+    .card.is-superstar {
+      border-color: rgba(245, 158, 11, 0.78);
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.16);
+    }
+
+    .superstar-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #1c1002;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38);
+    }
+
     .card:hover {
       transform: translateY(-2px);
       border-color: #355066;
@@ -1520,15 +1539,35 @@
     const elVisibleCount = document.getElementById("visible-count");
     const elTotalCount = document.getElementById("total-count");
 
+    function getHomepagePool() {
+      const steamFeatured = STEAM_GAMES.filter((g) => g.featured).map((g) => ({
+        ...g,
+        id: `steam-${g.id}`,
+        source: "Steam",
+        friction: g.rpt ? "🎮 Remote Play" : `💎 Steam (${g.price})`,
+        mobile: false
+      }));
+      const russosFeatured = RUSSOS_GAMES.filter((g) => g.featured).map((g, i) => ({
+        ...g,
+        id: `russos-${i}`,
+        source: "Coops Russos",
+        friction: "📁 Sem link",
+        mobile: false,
+        url: ""
+      }));
+      return [...GAMES, ...steamFeatured, ...russosFeatured];
+    }
+
     function hasActiveFilters() {
       return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.tags.size > 0;
     }
 
     function countBy(field) {
+      const pool = getHomepagePool();
       const counts = new Map();
-      GAMES.forEach((g) => counts.set(g[field], (counts.get(g[field]) || 0) + 1));
+      pool.forEach((g) => counts.set(g[field], (counts.get(g[field]) || 0) + 1));
       return [
-        { name: "Todas", count: GAMES.length },
+        { name: "Todas", count: pool.length },
         ...Array.from(counts.entries())
           .sort((a, b) => a[0].localeCompare(b[0]))
           .map(([name, count]) => ({ name, count }))
@@ -1536,8 +1575,9 @@
     }
 
     function getAllTags() {
+      const pool = getHomepagePool();
       const counts = new Map();
-      GAMES.forEach((g) => (g.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+      pool.forEach((g) => (g.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
       return Array.from(counts.entries())
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([name, count]) => ({ name, count }));
@@ -1590,25 +1630,26 @@
     function sortGames(list, clicks) {
       const copy = [...list];
       if (state.sort === "clicks") {
-        copy.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0) || Number(b.featured) - Number(a.featured));
+        copy.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0) || Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(b.featured) - Number(a.featured));
       } else if (state.sort === "alpha") {
         copy.sort((a, b) => a.title.localeCompare(b.title));
       } else {
-        copy.sort((a, b) => Number(b.featured) - Number(a.featured));
+        copy.sort((a, b) => Number(Boolean(b.superStar)) - Number(Boolean(a.superStar)) || Number(b.featured) - Number(a.featured));
       }
       return copy;
     }
 
     function renderGames() {
+      const pool = getHomepagePool();
       const clicks = loadClicks();
       const filtering = hasActiveFilters();
-      const matching = sortGames(GAMES.filter(matches), clicks);
+      const matching = sortGames(pool.filter(matches), clicks);
 
-      const hiddenCount = GAMES.filter((g) => !g.featured).length;
+      const hiddenCount = pool.filter((g) => !g.featured).length;
       const showingFeaturedOnly = !filtering && !state.showAll && state.sort !== "clicks";
       const visible = showingFeaturedOnly ? matching.filter((g) => g.featured) : matching;
 
-      elTotalCount.textContent = GAMES.length;
+      elTotalCount.textContent = pool.length;
       elVisibleCount.textContent = visible.length;
 
       if (showingFeaturedOnly) {
@@ -1634,14 +1675,17 @@
           const players = escapeHtml(g.players);
           const friction = escapeHtml(g.friction);
           const cover = safeUrl(g.cover);
-          const url = safeUrl(g.url);
+          const url = g.url ? safeUrl(g.url) : "";
           const id = escapeHtml(g.id);
+          const badge = g.superStar
+            ? `<span class="superstar-badge">🌟 SUPER STAR</span>`
+            : (g.featured ? `<span class="featured-badge">⭐ Principal</span>` : "");
           return `
-            <article class="card ${g.featured ? "is-featured" : ""}">
+            <article class="card ${g.superStar ? "is-superstar" : (g.featured ? "is-featured" : "")}">
               <div class="cover-wrap">
                 <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
                 <div class="cover-fallback">🎮</div>
-                ${g.featured ? `<span class="featured-badge">⭐ Principal</span>` : ""}
+                ${badge}
                 ${c > 0 ? `<span class="clicks-badge">🔥 ${c}x</span>` : ""}
               </div>
               <div class="card-body">
@@ -1661,7 +1705,7 @@
                   <span class="friction-badge">${friction}</span>
                   <div class="footer-btns">
                     <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
-                    <a class="play-btn" data-id="${id}" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+                    ${url ? `<a class="play-btn" data-id="${id}" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>` : ""}
                   </div>
                 </div>
               </div>
@@ -1686,7 +1730,7 @@
           btn.addEventListener("click", async () => {
             const title = btn.getAttribute("data-title");
             const url = btn.getAttribute("data-url");
-            const text = `Bora jogar ${title}? 👉 ${url}`;
+            const text = url ? `Bora jogar ${title}? 👉 ${url}` : `Bora jogar ${title}?`;
             try {
               await navigator.clipboard.writeText(text);
               const old = btn.textContent;
@@ -1746,9 +1790,9 @@
     // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
     // =========================================================================
     const STEAM_GAMES = [
-      { id: "361420", rpt: false, title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", description: "Explore planetas, escave terreno e construa bases espaciais em equipe.", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "361420", featured: true, rpt: false, title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", description: "Explore planetas, escave terreno e construa bases espaciais em equipe.", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
       { id: "2141730", rpt: false, title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", description: "Terror cooperativo nos níveis das Backrooms com chat de proximidade e puzzles.", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
-      { id: "1238840", rpt: false, title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", description: "FPS épico da 1ª Guerra Mundial com esquadrões e veículos em mapas massivos.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238840", featured: true, superStar: true, rpt: false, title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", description: "FPS épico da 1ª Guerra Mundial com esquadrões e veículos em mapas massivos.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
       { id: "1238860", rpt: false, title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", description: "Guerra moderna em larga escala com destruição de cenários e jogo em esquadrão.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
       { id: "960090", rpt: false, title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", description: "Tower defense viciante com dezenas de torres, heróis e modo co-op.", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
       { id: "291550", rpt: true, title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", description: "Luta em plataforma estilo Smash Bros (2v2, todos contra todos) com crossplay.", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
@@ -1756,21 +1800,21 @@
       { id: "2881650", rpt: false, title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", description: "Filme monstros bizarros com seus amigos e tente viralizar no SpöökTube antes de morrer.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
       { id: "1313140", rpt: true, title: "Cult of the Lamb", players: "Até 2 jogadores", price: "R$ 64,95", description: "Construa um culto fofo e sinistro e enfrente masmorras em dupla (Cordero & Bode).", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
       { id: "1422450", rpt: false, title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", description: "Hero shooter 3ª pessoa + MOBA da Valve em 4 rotas para jogar em squad.", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
-      { id: "548430", rpt: false, title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", description: "Anões espaciais minerando cavernas destrutíveis e enfrentando enxames alienígenas.", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "548430", featured: true, rpt: false, title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", description: "Anões espaciais minerando cavernas destrutíveis e enfrentando enxames alienígenas.", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
       { id: "1274570", rpt: false, title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", description: "Terror co-op intenso: faça rituais e detenha líderes possuídos antes que o pânico aumente.", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
-      { id: "1062830", rpt: false, title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", description: "Bombeiros caóticos salvando clientes e apagando incêndios por dinheiro em prédios malucos.", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "1062830", featured: true, rpt: false, title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", description: "Bombeiros caóticos salvando clientes e apagando incêndios por dinheiro em prédios malucos.", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
       { id: "227300", rpt: false, title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", description: "Viaje pela Europa dirigindo caminhões em comboio com os amigos e ouvindo rádio.", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
       { id: "2089980", rpt: true, title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", description: "Roguelike bullet heaven estilo Vampire Survivors para jogar de capivara em grupo.", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
       { id: "2195120", rpt: false, title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", description: "Construa e gerencie uma cidade turística maluca com amigos, lojas e automação.", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
       { id: "1568590", rpt: false, title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", description: "Dedução social estilo Among Us com dezenas de funções secretas e chat de voz.", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
-      { id: "881020", rpt: false, title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", description: "JRPG de ação espetacular com chefes gigantes e missões cooperativas para 4 jogadores.", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "881020", featured: true, superStar: true, rpt: false, title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", description: "JRPG de ação espetacular com chefes gigantes e missões cooperativas para 4 jogadores.", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
       { id: "2543510", rpt: false, title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", description: "Shooter roguelite cooperativo onde mutantes evoluem entre rodadas contra seu esquadrão.", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
       { id: "1184140", rpt: false, title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", description: "Corrida arcade de kart com drift técnico e modo itens para jogar em grupo.", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
       { id: "500", rpt: false, title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", description: "Clássico absoluto de sobrevivência zumbi em 4 jogadores controlado pelo AI Director.", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
       { id: "550", rpt: true, title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", description: "Campanhas icônicas contra hordas e infectados especiais — inclui suporte a Remote Play.", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
       { id: "4704690", rpt: false, title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4704690/163e2a742e5fb8e1f5d1e3a890da98f04ab809d4/header.jpg", description: "Party game frenético de camaleões usando línguas para pegar itens e atrapalhar rivais.", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
       { id: "967050", rpt: false, title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", description: "Investigue casas assombradas e acalme entidades antes que elas caçem o grupo.", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
-      { id: "3241660", rpt: false, title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", description: "Terror cooperativo com física realista: colete objetos frágeis sem fazer barulho.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "3241660", featured: true, rpt: false, title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", description: "Terror cooperativo com física realista: colete objetos frágeis sem fazer barulho.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
       { id: "1128810", rpt: true, title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", description: "Versão oficial do jogo de tabuleiro War/Risk para conquistar o mundo com amigos.", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
       { id: "972660", rpt: true, title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores", price: "R$ 99,99", description: "Aventura acolhedora sobre construir um barco e guiar espíritos (P2 joga como o gato Daffodil).", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
       { id: "413150", rpt: true, title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", description: "Construam uma fazenda juntos, explorem minas, pesquem e participem de festivais.", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
@@ -1778,7 +1822,7 @@
       { id: "3823460", rpt: false, title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3823460/356b1510f030bc75e867126e5b33824c411cba5d/header.jpg", description: "Lontras fofas em minigames e desafios cooperativos curtos e divertidos.", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
       { id: "3059070", rpt: false, title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", description: "Jornalistas invadindo cidades tomadas por monstros para tirar fotos e sobreviver juntos.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
       { id: "858820", rpt: false, title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", description: "Sobrevivência e RPG nórdico: defendam a vila contra gigantes durante o Ragnarök.", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
-      { id: "386940", rpt: true, title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", description: "Plataforma party onde todos constroem armadilhas na fase ao mesmo tempo para sabotar os amigos.", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "386940", featured: true, rpt: true, title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", description: "Plataforma party onde todos constroem armadilhas na fase ao mesmo tempo para sabotar os amigos.", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
       { id: "1171690", rpt: false, title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", description: "Action RPG cooperativo com masmorras personalizáveis, loot e heróis variados.", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
       { id: "1570330", rpt: false, title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", description: "Gato e rato no Velho Oeste: xerife tenta identificar fora-da-lei infiltrados entre NPCs.", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
       { id: "2752710", rpt: true, title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", description: "Party game caótico estilo Fall Guys com minigames rápidos e física engraçada.", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
@@ -1943,6 +1987,8 @@
       },
       {
         title: "Lost Castle 2",
+        featured: true,
+        superStar: true,
         players: "Até 4 jogadores",
         cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2445690/f6619cdbb283b34d8fc5bdd12472127a2efd0866/header.jpg",
         description: "Beat 'em up roguelite 2D com centenas de armas, tesouros e chefes medievais em grupo.",
@@ -1957,6 +2003,7 @@
       },
       {
         title: "Shape of Dreams",
+        featured: true,
         players: "Até 4 jogadores",
         cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2444750/cb79c21477092b71ba4f8558bbcead5f6b234837/header_alt_assets_5.jpg",
         description: "Action roguelite com pegada MOBA: combine memórias, crie builds absurdas e enfrente chefes em equipe.",
@@ -1964,6 +2011,7 @@
       },
       {
         title: "Shift At Midnight",
+        featured: true,
         players: "Até 4 jogadores",
         cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3722330/759ecea2ffe1ad3819aefdda79e265b8b332bf8f/header.jpg",
         description: "Terror investigativo em posto de gasolina de madrugada — descubra quais clientes são doppelgängers.",
@@ -1971,6 +2019,7 @@
       },
       {
         title: "The Headliners",
+        featured: true,
         players: "Até 4 jogadores",
         cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3059070/62f137f87bbbe03ff34fe64f79aec4059532e849/header.jpg",
         description: "Jornalistas invadindo cidades tomadas por monstros para tirar fotos e sobreviver juntos.",
