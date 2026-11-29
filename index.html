@@ -673,7 +673,7 @@
           id="search"
           class="search-input"
           type="search"
-          placeholder="Buscar em todos os 57 jogos (ex.: roblox, futebol, .io, party, terror, fps)..."
+          placeholder="Buscar em todos os 100 jogos (Roblox, WASM, .io, Steam, Coops Russos)..."
         />
         <button id="clear-filters" class="clear-btn" type="button">Limpar filtros</button>
       </div>
@@ -1596,23 +1596,25 @@
     }
 
     function getHomepagePool() {
-      const steamFeatured = STEAM_GAMES.filter((g) => g.featured).map((g) => ({
+      const steamAll = STEAM_GAMES.map((g) => ({
         ...g,
         id: `steam-${g.id}`,
         source: "Steam",
         friction: getSteamPriceTier(g.price),
         waitPromo: parseBrlPrice(g.price) > 75 && !g.discount,
-        mobile: false
+        mobile: false,
+        _popupOnly: !g.featured
       }));
-      const russosFeatured = RUSSOS_GAMES.filter((g) => g.featured).map((g, i) => ({
+      const russosAll = RUSSOS_GAMES.map((g, i) => ({
         ...g,
         id: `russos-${i}`,
         source: "Coops Russos",
         friction: "📁 Sem link",
         mobile: false,
-        url: ""
+        url: "",
+        _popupOnly: !g.featured
       }));
-      return [...GAMES, ...steamFeatured, ...russosFeatured];
+      return [...GAMES, ...steamAll, ...russosAll];
     }
 
     function hasActiveFilters() {
@@ -1702,9 +1704,11 @@
       const filtering = hasActiveFilters();
       const matching = sortGames(pool.filter(matches), clicks);
 
-      const hiddenCount = pool.filter((g) => !g.featured).length;
+      const hiddenCount = pool.filter((g) => !g.featured && !g._popupOnly).length;
       const showingFeaturedOnly = !filtering && !state.showAll && state.sort !== "clicks";
-      const visible = showingFeaturedOnly ? matching.filter((g) => g.featured) : matching;
+      const visible = filtering
+        ? matching
+        : (showingFeaturedOnly ? matching.filter((g) => g.featured) : matching.filter((g) => !g._popupOnly));
 
       elTotalCount.textContent = pool.length;
       elVisibleCount.textContent = visible.length;
