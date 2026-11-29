@@ -603,6 +603,9 @@
         <button id="open-steam-modal" class="library-btn" type="button">
           🎮 Jogos Steam que o Narvory possui (36)
         </button>
+        <button id="open-russos-modal" class="library-btn" type="button">
+          🪆 Coop russos (7)
+        </button>
         <select id="sort-mode" class="sort-select" title="Ordenar jogos">
           <option value="featured">⭐ Principais primeiro</option>
           <option value="clicks">🔥 Mais clicados (neste navegador)</option>
@@ -677,6 +680,33 @@
         </section>
         <div id="steam-count-label" class="section-heading"></div>
         <div id="steam-grid" class="grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COOP RUSSOS -->
+  <div id="russos-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="russos-modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="russos-modal-title">🪆 Coop russos (7)</h2>
+          <p>Coleção fechada do grupo · capas e detalhes da Steam, sem link externo.</p>
+        </div>
+        <button id="close-russos-modal" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="controls" style="margin-bottom: 0;">
+          <div class="search-row">
+            <input id="russos-search" class="search-input" type="search" placeholder="Buscar em Coop russos (ex.: absolum, peak, terror)..." />
+            <button id="russos-clear" class="clear-btn" type="button">Limpar</button>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Categorias / Tags</span>
+            <div id="russos-tag-filters" class="pills"></div>
+          </div>
+        </section>
+        <div id="russos-count-label" class="section-heading"></div>
+        <div id="russos-grid" class="grid"></div>
       </div>
     </div>
   </div>
@@ -1891,6 +1921,168 @@
       steamState.tags.clear();
       elSteamSearch.value = "";
       renderSteamModal();
+    });
+
+    // =========================================================================
+    // COOP RUSSOS (EXCLUSIVO DO POPUP — SEM HYPERLINK)
+    // =========================================================================
+    const RUSSOS_GAMES = [
+      {
+        title: "Absolum",
+        players: "Até 2 jogadores (Co-op)",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1904480/65f868078425ea29b87cb85075fcd1b3a8b71400/header.jpg",
+        description: "Beat 'em up roguelite de fantasia sombria com combate fluido e visuais desenhados à mão.",
+        tags: ["Ação", "Roguelite", "Co-op"]
+      },
+      {
+        title: "Core Keeper",
+        players: "1–8 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1621690/header.jpg",
+        description: "Sandbox de mineração e sobrevivência subterrânea: explore cavernas, construa bases e derrote titãs.",
+        tags: ["Sobrevivência", "Sandbox", "Co-op"]
+      },
+      {
+        title: "Lost Castle 2",
+        players: "Até 4 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2445690/f6619cdbb283b34d8fc5bdd12472127a2efd0866/header.jpg",
+        description: "Beat 'em up roguelite 2D com centenas de armas, tesouros e chefes medievais em grupo.",
+        tags: ["Ação", "RPG", "Roguelite", "Co-op"]
+      },
+      {
+        title: "PEAK",
+        players: "Até 4 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3527290/31bac6b2eccf09b368f5e95ce510bae2baf3cfcd/header.jpg",
+        description: "Jogo cooperativo de escalada caótica: ajude (ou derrube sem querer) seus amigos até o topo da montanha.",
+        tags: ["Aventura", "Party", "Co-op"]
+      },
+      {
+        title: "Shape of Dreams",
+        players: "Até 4 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2444750/cb79c21477092b71ba4f8558bbcead5f6b234837/header_alt_assets_5.jpg",
+        description: "Action roguelite com pegada MOBA: combine memórias, crie builds absurdas e enfrente chefes em equipe.",
+        tags: ["Ação", "Roguelite", "Co-op"]
+      },
+      {
+        title: "Shift At Midnight",
+        players: "Até 4 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3722330/759ecea2ffe1ad3819aefdda79e265b8b332bf8f/header.jpg",
+        description: "Terror investigativo em posto de gasolina de madrugada — descubra quais clientes são doppelgängers.",
+        tags: ["Terror", "Mistério", "Co-op"]
+      },
+      {
+        title: "The Headliners",
+        players: "Até 4 jogadores",
+        cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3059070/62f137f87bbbe03ff34fe64f79aec4059532e849/header.jpg",
+        description: "Jornalistas invadindo cidades tomadas por monstros para tirar fotos e sobreviver juntos.",
+        tags: ["Terror", "Party", "Co-op"]
+      }
+    ];
+
+    const russosState = { search: "", tags: new Set() };
+    const elRussosModal = document.getElementById("russos-modal");
+    const elOpenRussos = document.getElementById("open-russos-modal");
+    const elCloseRussos = document.getElementById("close-russos-modal");
+    const elRussosSearch = document.getElementById("russos-search");
+    const elRussosClear = document.getElementById("russos-clear");
+    const elRussosTagFilters = document.getElementById("russos-tag-filters");
+    const elRussosCount = document.getElementById("russos-count-label");
+    const elRussosGrid = document.getElementById("russos-grid");
+
+    function renderRussosModal() {
+      const tagCounts = new Map();
+      RUSSOS_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elRussosTagFilters, tagItems, (n) => russosState.tags.has(n), (n) => {
+        if (russosState.tags.has(n)) russosState.tags.delete(n);
+        else russosState.tags.add(n);
+        renderRussosModal();
+      }, "#");
+
+      const visible = RUSSOS_GAMES.filter((g) => {
+        for (const t of russosState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (russosState.search.trim()) {
+          const q = russosState.search.trim().toLowerCase();
+          if (![g.title, g.description, g.players, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elRussosCount.textContent = `Mostrando ${visible.length} de ${RUSSOS_GAMES.length} jogos`;
+      if (!visible.length) {
+        elRussosGrid.innerHTML = `<div class="empty-state">Nenhum jogo encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elRussosGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const desc = escapeHtml(g.description);
+        const players = escapeHtml(g.players);
+        const cover = safeUrl(g.cover);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🪆</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="source-badge">Coop russos</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <p>${desc}</p>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="friction-badge">📁 Sem link</span>
+                <button type="button" class="copy-btn" data-title="${title}">📋 Copiar nome</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elRussosGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elRussosGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")}?`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie:", text);
+          }
+        });
+      });
+    }
+
+    elOpenRussos.addEventListener("click", () => {
+      elRussosModal.classList.add("open");
+      renderRussosModal();
+    });
+    elCloseRussos.addEventListener("click", () => elRussosModal.classList.remove("open"));
+    elRussosModal.addEventListener("click", (e) => {
+      if (e.target === elRussosModal) elRussosModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elRussosModal.classList.remove("open");
+    });
+    elRussosSearch.addEventListener("input", (e) => {
+      russosState.search = e.target.value;
+      renderRussosModal();
+    });
+    elRussosClear.addEventListener("click", () => {
+      russosState.search = "";
+      russosState.tags.clear();
+      elRussosSearch.value = "";
+      renderRussosModal();
     });
 
     render();
