@@ -465,6 +465,120 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+
+    .library-btn {
+      background: linear-gradient(135deg, #1b2838 0%, #2a475e 100%);
+      border: 1px solid #4c7899;
+      color: #e6eef4;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .library-btn:hover {
+      transform: translateY(-1px);
+      border-color: #66c0f4;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 13, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg);
+      border: 1px solid #355066;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      padding: 18px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .modal-body {
+      padding: 18px 22px 26px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .price-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      white-space: nowrap;
+    }
+
+    .price-badge.paid {
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -475,6 +589,9 @@
         <p>Jogos online cooperativos e ports direto no navegador — sem complicação para entrar e jogar.</p>
       </div>
       <div class="header-actions">
+        <button id="open-steam-modal" class="library-btn" type="button">
+          🎮 Jogos Steam que o Narvory possui (37)
+        </button>
         <select id="sort-mode" class="sort-select" title="Ordenar jogos">
           <option value="featured">⭐ Principais primeiro</option>
           <option value="clicks">🔥 Mais clicados (neste navegador)</option>
@@ -520,6 +637,37 @@
     <footer>
       Atualizado em <span id="last-updated">2026-11-29</span> · Curadoria Narvory · Cliques salvos localmente neste navegador
     </footer>
+  </div>
+
+  <!-- MODAL STEAM -->
+  <div id="steam-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="steam-modal-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2 id="steam-modal-title">🎮 Jogos Steam que o Narvory possui (37)</h2>
+          <p>Biblioteca co-op separada da lista principal · clique no botão verde para abrir na loja da Steam.</p>
+        </div>
+        <button id="close-steam-modal" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="controls" style="margin-bottom: 0;">
+          <div class="search-row">
+            <input id="steam-search" class="search-input" type="search" placeholder="Buscar na biblioteca Steam (ex.: terror, stardew, l4d, grátis)..." />
+            <button id="steam-clear" class="clear-btn" type="button">Limpar</button>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Preço</span>
+            <div id="steam-price-filters" class="pills"></div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label">Categorias / Tags</span>
+            <div id="steam-tag-filters" class="pills"></div>
+          </div>
+        </section>
+        <div id="steam-count-label" class="section-heading"></div>
+        <div id="steam-grid" class="grid"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1317,16 +1465,538 @@
     function renderFilters() {
       renderPillList(elSourceFilters, countBy("source"), (n) => state.source === n, (n) => {
         state.source = n;
-        render();
+        // =========================================================================
+    // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
+    // =========================================================================
+    const STEAM_GAMES = [
+      { id: "361420", title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "2141730", title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
+      { id: "1238840", title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "291550", title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
+      { id: "3032020", title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
+      { id: "2881650", title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "1313140", title: "Cult of the Lamb", players: "Até 2 jogadores (Local/Remote)", price: "R$ 64,95", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
+      { id: "1422450", title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
+      { id: "548430", title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "1274570", title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
+      { id: "1062830", title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "227300", title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
+      { id: "2089980", title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
+      { id: "2195120", title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
+      { id: "1568590", title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
+      { id: "881020", title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "2543510", title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
+      { id: "1184140", title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
+      { id: "500", title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
+      { id: "550", title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
+      { id: "434650", title: "Lost Castle", players: "Até 4 jogadores", price: "R$ 19,99", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/434650/" },
+      { id: "4704690", title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
+      { id: "967050", title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
+      { id: "3241660", title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "1128810", title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
+      { id: "972660", title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores (Local/Remote)", price: "R$ 99,99", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
+      { id: "413150", title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
+      { id: "2709570", title: "Supermarket Together", players: "Até 16 jogadores", price: "Grátis", tags: ["Simulação", "Party", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/2709570/" },
+      { id: "3823460", title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
+      { id: "3059070", title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
+      { id: "858820", title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
+      { id: "386940", title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "1171690", title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
+      { id: "1570330", title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
+      { id: "2752710", title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
+    ].map((g) => ({
+      ...g,
+      cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`
+    }));
+
+    const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
+    const elSteamModal = document.getElementById("steam-modal");
+    const elOpenSteam = document.getElementById("open-steam-modal");
+    const elCloseSteam = document.getElementById("close-steam-modal");
+    const elSteamSearch = document.getElementById("steam-search");
+    const elSteamClear = document.getElementById("steam-clear");
+    const elSteamPriceFilters = document.getElementById("steam-price-filters");
+    const elSteamTagFilters = document.getElementById("steam-tag-filters");
+    const elSteamCount = document.getElementById("steam-count-label");
+    const elSteamGrid = document.getElementById("steam-grid");
+
+    function renderSteamModal() {
+      const freeCount = STEAM_GAMES.filter((g) => g.price === "Grátis").length;
+      const paidCount = STEAM_GAMES.length - freeCount;
+      renderPillList(
+        elSteamPriceFilters,
+        [
+          { name: "Todos", count: STEAM_GAMES.length },
+          { name: "Grátis", count: freeCount },
+          { name: "Pagos", count: paidCount }
+        ],
+        (n) => steamState.priceFilter === n,
+        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+      );
+
+      const tagCounts = new Map();
+      STEAM_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elSteamTagFilters, tagItems, (n) => steamState.tags.has(n), (n) => {
+        if (steamState.tags.has(n)) steamState.tags.delete(n);
+        else steamState.tags.add(n);
+        renderSteamModal();
+      }, "#");
+
+      const visible = STEAM_GAMES.filter((g) => {
+        if (steamState.priceFilter === "Grátis" && g.price !== "Grátis") return false;
+        if (steamState.priceFilter === "Pagos" && g.price === "Grátis") return false;
+        for (const t of steamState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (steamState.search.trim()) {
+          const q = steamState.search.trim().toLowerCase();
+          if (![g.title, g.players, g.price, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elSteamCount.textContent = `Mostrando ${visible.length} de ${STEAM_GAMES.length} jogos da biblioteca Steam`;
+      if (!visible.length) {
+        elSteamGrid.innerHTML = `<div class="empty-state">Nenhum jogo da Steam encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elSteamGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const players = escapeHtml(g.players);
+        const price = escapeHtml(g.price);
+        const isPaid = g.price !== "Grátis";
+        const cover = safeUrl(g.cover);
+        const url = safeUrl(g.url);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🎮</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="source-badge">Steam</span>
+                <div class="footer-btns">
+                  <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                  <a class="play-btn" href="${url}" target="_blank" rel="noopener noreferrer">Steam ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elSteamGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elSteamGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")} na Steam? 👉 ${btn.getAttribute("data-url")}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie o convite:", text);
+          }
+        });
+      });
+    }
+
+    elOpenSteam.addEventListener("click", () => {
+      elSteamModal.classList.add("open");
+      renderSteamModal();
+    });
+    elCloseSteam.addEventListener("click", () => elSteamModal.classList.remove("open"));
+    elSteamModal.addEventListener("click", (e) => {
+      if (e.target === elSteamModal) elSteamModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elSteamModal.classList.remove("open");
+    });
+    elSteamSearch.addEventListener("input", (e) => {
+      steamState.search = e.target.value;
+      renderSteamModal();
+    });
+    elSteamClear.addEventListener("click", () => {
+      steamState.search = "";
+      steamState.priceFilter = "Todos";
+      steamState.tags.clear();
+      elSteamSearch.value = "";
+      renderSteamModal();
+    });
+
+    render();
       });
       renderPillList(elFrictionFilters, countBy("friction"), (n) => state.friction === n, (n) => {
         state.friction = n;
-        render();
+        // =========================================================================
+    // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
+    // =========================================================================
+    const STEAM_GAMES = [
+      { id: "361420", title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "2141730", title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
+      { id: "1238840", title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "291550", title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
+      { id: "3032020", title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
+      { id: "2881650", title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "1313140", title: "Cult of the Lamb", players: "Até 2 jogadores (Local/Remote)", price: "R$ 64,95", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
+      { id: "1422450", title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
+      { id: "548430", title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "1274570", title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
+      { id: "1062830", title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "227300", title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
+      { id: "2089980", title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
+      { id: "2195120", title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
+      { id: "1568590", title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
+      { id: "881020", title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "2543510", title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
+      { id: "1184140", title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
+      { id: "500", title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
+      { id: "550", title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
+      { id: "434650", title: "Lost Castle", players: "Até 4 jogadores", price: "R$ 19,99", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/434650/" },
+      { id: "4704690", title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
+      { id: "967050", title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
+      { id: "3241660", title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "1128810", title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
+      { id: "972660", title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores (Local/Remote)", price: "R$ 99,99", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
+      { id: "413150", title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
+      { id: "2709570", title: "Supermarket Together", players: "Até 16 jogadores", price: "Grátis", tags: ["Simulação", "Party", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/2709570/" },
+      { id: "3823460", title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
+      { id: "3059070", title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
+      { id: "858820", title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
+      { id: "386940", title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "1171690", title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
+      { id: "1570330", title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
+      { id: "2752710", title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
+    ].map((g) => ({
+      ...g,
+      cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`
+    }));
+
+    const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
+    const elSteamModal = document.getElementById("steam-modal");
+    const elOpenSteam = document.getElementById("open-steam-modal");
+    const elCloseSteam = document.getElementById("close-steam-modal");
+    const elSteamSearch = document.getElementById("steam-search");
+    const elSteamClear = document.getElementById("steam-clear");
+    const elSteamPriceFilters = document.getElementById("steam-price-filters");
+    const elSteamTagFilters = document.getElementById("steam-tag-filters");
+    const elSteamCount = document.getElementById("steam-count-label");
+    const elSteamGrid = document.getElementById("steam-grid");
+
+    function renderSteamModal() {
+      const freeCount = STEAM_GAMES.filter((g) => g.price === "Grátis").length;
+      const paidCount = STEAM_GAMES.length - freeCount;
+      renderPillList(
+        elSteamPriceFilters,
+        [
+          { name: "Todos", count: STEAM_GAMES.length },
+          { name: "Grátis", count: freeCount },
+          { name: "Pagos", count: paidCount }
+        ],
+        (n) => steamState.priceFilter === n,
+        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+      );
+
+      const tagCounts = new Map();
+      STEAM_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elSteamTagFilters, tagItems, (n) => steamState.tags.has(n), (n) => {
+        if (steamState.tags.has(n)) steamState.tags.delete(n);
+        else steamState.tags.add(n);
+        renderSteamModal();
+      }, "#");
+
+      const visible = STEAM_GAMES.filter((g) => {
+        if (steamState.priceFilter === "Grátis" && g.price !== "Grátis") return false;
+        if (steamState.priceFilter === "Pagos" && g.price === "Grátis") return false;
+        for (const t of steamState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (steamState.search.trim()) {
+          const q = steamState.search.trim().toLowerCase();
+          if (![g.title, g.players, g.price, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elSteamCount.textContent = `Mostrando ${visible.length} de ${STEAM_GAMES.length} jogos da biblioteca Steam`;
+      if (!visible.length) {
+        elSteamGrid.innerHTML = `<div class="empty-state">Nenhum jogo da Steam encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elSteamGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const players = escapeHtml(g.players);
+        const price = escapeHtml(g.price);
+        const isPaid = g.price !== "Grátis";
+        const cover = safeUrl(g.cover);
+        const url = safeUrl(g.url);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🎮</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="source-badge">Steam</span>
+                <div class="footer-btns">
+                  <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                  <a class="play-btn" href="${url}" target="_blank" rel="noopener noreferrer">Steam ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elSteamGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elSteamGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")} na Steam? 👉 ${btn.getAttribute("data-url")}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie o convite:", text);
+          }
+        });
+      });
+    }
+
+    elOpenSteam.addEventListener("click", () => {
+      elSteamModal.classList.add("open");
+      renderSteamModal();
+    });
+    elCloseSteam.addEventListener("click", () => elSteamModal.classList.remove("open"));
+    elSteamModal.addEventListener("click", (e) => {
+      if (e.target === elSteamModal) elSteamModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elSteamModal.classList.remove("open");
+    });
+    elSteamSearch.addEventListener("input", (e) => {
+      steamState.search = e.target.value;
+      renderSteamModal();
+    });
+    elSteamClear.addEventListener("click", () => {
+      steamState.search = "";
+      steamState.priceFilter = "Todos";
+      steamState.tags.clear();
+      elSteamSearch.value = "";
+      renderSteamModal();
+    });
+
+    render();
       });
       renderPillList(elTagFilters, getAllTags(), (n) => state.tags.has(n), (n) => {
         if (state.tags.has(n)) state.tags.delete(n);
         else state.tags.add(n);
-        render();
+        // =========================================================================
+    // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
+    // =========================================================================
+    const STEAM_GAMES = [
+      { id: "361420", title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "2141730", title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
+      { id: "1238840", title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "291550", title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
+      { id: "3032020", title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
+      { id: "2881650", title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "1313140", title: "Cult of the Lamb", players: "Até 2 jogadores (Local/Remote)", price: "R$ 64,95", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
+      { id: "1422450", title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
+      { id: "548430", title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "1274570", title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
+      { id: "1062830", title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "227300", title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
+      { id: "2089980", title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
+      { id: "2195120", title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
+      { id: "1568590", title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
+      { id: "881020", title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "2543510", title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
+      { id: "1184140", title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
+      { id: "500", title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
+      { id: "550", title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
+      { id: "434650", title: "Lost Castle", players: "Até 4 jogadores", price: "R$ 19,99", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/434650/" },
+      { id: "4704690", title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
+      { id: "967050", title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
+      { id: "3241660", title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "1128810", title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
+      { id: "972660", title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores (Local/Remote)", price: "R$ 99,99", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
+      { id: "413150", title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
+      { id: "2709570", title: "Supermarket Together", players: "Até 16 jogadores", price: "Grátis", tags: ["Simulação", "Party", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/2709570/" },
+      { id: "3823460", title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
+      { id: "3059070", title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
+      { id: "858820", title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
+      { id: "386940", title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "1171690", title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
+      { id: "1570330", title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
+      { id: "2752710", title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
+    ].map((g) => ({
+      ...g,
+      cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`
+    }));
+
+    const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
+    const elSteamModal = document.getElementById("steam-modal");
+    const elOpenSteam = document.getElementById("open-steam-modal");
+    const elCloseSteam = document.getElementById("close-steam-modal");
+    const elSteamSearch = document.getElementById("steam-search");
+    const elSteamClear = document.getElementById("steam-clear");
+    const elSteamPriceFilters = document.getElementById("steam-price-filters");
+    const elSteamTagFilters = document.getElementById("steam-tag-filters");
+    const elSteamCount = document.getElementById("steam-count-label");
+    const elSteamGrid = document.getElementById("steam-grid");
+
+    function renderSteamModal() {
+      const freeCount = STEAM_GAMES.filter((g) => g.price === "Grátis").length;
+      const paidCount = STEAM_GAMES.length - freeCount;
+      renderPillList(
+        elSteamPriceFilters,
+        [
+          { name: "Todos", count: STEAM_GAMES.length },
+          { name: "Grátis", count: freeCount },
+          { name: "Pagos", count: paidCount }
+        ],
+        (n) => steamState.priceFilter === n,
+        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+      );
+
+      const tagCounts = new Map();
+      STEAM_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elSteamTagFilters, tagItems, (n) => steamState.tags.has(n), (n) => {
+        if (steamState.tags.has(n)) steamState.tags.delete(n);
+        else steamState.tags.add(n);
+        renderSteamModal();
+      }, "#");
+
+      const visible = STEAM_GAMES.filter((g) => {
+        if (steamState.priceFilter === "Grátis" && g.price !== "Grátis") return false;
+        if (steamState.priceFilter === "Pagos" && g.price === "Grátis") return false;
+        for (const t of steamState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (steamState.search.trim()) {
+          const q = steamState.search.trim().toLowerCase();
+          if (![g.title, g.players, g.price, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elSteamCount.textContent = `Mostrando ${visible.length} de ${STEAM_GAMES.length} jogos da biblioteca Steam`;
+      if (!visible.length) {
+        elSteamGrid.innerHTML = `<div class="empty-state">Nenhum jogo da Steam encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elSteamGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const players = escapeHtml(g.players);
+        const price = escapeHtml(g.price);
+        const isPaid = g.price !== "Grátis";
+        const cover = safeUrl(g.cover);
+        const url = safeUrl(g.url);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🎮</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="source-badge">Steam</span>
+                <div class="footer-btns">
+                  <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                  <a class="play-btn" href="${url}" target="_blank" rel="noopener noreferrer">Steam ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elSteamGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elSteamGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")} na Steam? 👉 ${btn.getAttribute("data-url")}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie o convite:", text);
+          }
+        });
+      });
+    }
+
+    elOpenSteam.addEventListener("click", () => {
+      elSteamModal.classList.add("open");
+      renderSteamModal();
+    });
+    elCloseSteam.addEventListener("click", () => elSteamModal.classList.remove("open"));
+    elSteamModal.addEventListener("click", (e) => {
+      if (e.target === elSteamModal) elSteamModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elSteamModal.classList.remove("open");
+    });
+    elSteamSearch.addEventListener("input", (e) => {
+      steamState.search = e.target.value;
+      renderSteamModal();
+    });
+    elSteamClear.addEventListener("click", () => {
+      steamState.search = "";
+      steamState.priceFilter = "Todos";
+      steamState.tags.clear();
+      elSteamSearch.value = "";
+      renderSteamModal();
+    });
+
+    render();
       }, "#");
     }
 
@@ -1498,7 +2168,355 @@
       state.sort = "featured";
       elSearch.value = "";
       elSort.value = "featured";
-      render();
+      // =========================================================================
+    // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
+    // =========================================================================
+    const STEAM_GAMES = [
+      { id: "361420", title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "2141730", title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
+      { id: "1238840", title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "291550", title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
+      { id: "3032020", title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
+      { id: "2881650", title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "1313140", title: "Cult of the Lamb", players: "Até 2 jogadores (Local/Remote)", price: "R$ 64,95", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
+      { id: "1422450", title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
+      { id: "548430", title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "1274570", title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
+      { id: "1062830", title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "227300", title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
+      { id: "2089980", title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
+      { id: "2195120", title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
+      { id: "1568590", title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
+      { id: "881020", title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "2543510", title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
+      { id: "1184140", title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
+      { id: "500", title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
+      { id: "550", title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
+      { id: "434650", title: "Lost Castle", players: "Até 4 jogadores", price: "R$ 19,99", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/434650/" },
+      { id: "4704690", title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
+      { id: "967050", title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
+      { id: "3241660", title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "1128810", title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
+      { id: "972660", title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores (Local/Remote)", price: "R$ 99,99", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
+      { id: "413150", title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
+      { id: "2709570", title: "Supermarket Together", players: "Até 16 jogadores", price: "Grátis", tags: ["Simulação", "Party", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/2709570/" },
+      { id: "3823460", title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
+      { id: "3059070", title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
+      { id: "858820", title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
+      { id: "386940", title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "1171690", title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
+      { id: "1570330", title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
+      { id: "2752710", title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
+    ].map((g) => ({
+      ...g,
+      cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`
+    }));
+
+    const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
+    const elSteamModal = document.getElementById("steam-modal");
+    const elOpenSteam = document.getElementById("open-steam-modal");
+    const elCloseSteam = document.getElementById("close-steam-modal");
+    const elSteamSearch = document.getElementById("steam-search");
+    const elSteamClear = document.getElementById("steam-clear");
+    const elSteamPriceFilters = document.getElementById("steam-price-filters");
+    const elSteamTagFilters = document.getElementById("steam-tag-filters");
+    const elSteamCount = document.getElementById("steam-count-label");
+    const elSteamGrid = document.getElementById("steam-grid");
+
+    function renderSteamModal() {
+      const freeCount = STEAM_GAMES.filter((g) => g.price === "Grátis").length;
+      const paidCount = STEAM_GAMES.length - freeCount;
+      renderPillList(
+        elSteamPriceFilters,
+        [
+          { name: "Todos", count: STEAM_GAMES.length },
+          { name: "Grátis", count: freeCount },
+          { name: "Pagos", count: paidCount }
+        ],
+        (n) => steamState.priceFilter === n,
+        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+      );
+
+      const tagCounts = new Map();
+      STEAM_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elSteamTagFilters, tagItems, (n) => steamState.tags.has(n), (n) => {
+        if (steamState.tags.has(n)) steamState.tags.delete(n);
+        else steamState.tags.add(n);
+        renderSteamModal();
+      }, "#");
+
+      const visible = STEAM_GAMES.filter((g) => {
+        if (steamState.priceFilter === "Grátis" && g.price !== "Grátis") return false;
+        if (steamState.priceFilter === "Pagos" && g.price === "Grátis") return false;
+        for (const t of steamState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (steamState.search.trim()) {
+          const q = steamState.search.trim().toLowerCase();
+          if (![g.title, g.players, g.price, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elSteamCount.textContent = `Mostrando ${visible.length} de ${STEAM_GAMES.length} jogos da biblioteca Steam`;
+      if (!visible.length) {
+        elSteamGrid.innerHTML = `<div class="empty-state">Nenhum jogo da Steam encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elSteamGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const players = escapeHtml(g.players);
+        const price = escapeHtml(g.price);
+        const isPaid = g.price !== "Grátis";
+        const cover = safeUrl(g.cover);
+        const url = safeUrl(g.url);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🎮</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="source-badge">Steam</span>
+                <div class="footer-btns">
+                  <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                  <a class="play-btn" href="${url}" target="_blank" rel="noopener noreferrer">Steam ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elSteamGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elSteamGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")} na Steam? 👉 ${btn.getAttribute("data-url")}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie o convite:", text);
+          }
+        });
+      });
+    }
+
+    elOpenSteam.addEventListener("click", () => {
+      elSteamModal.classList.add("open");
+      renderSteamModal();
+    });
+    elCloseSteam.addEventListener("click", () => elSteamModal.classList.remove("open"));
+    elSteamModal.addEventListener("click", (e) => {
+      if (e.target === elSteamModal) elSteamModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elSteamModal.classList.remove("open");
+    });
+    elSteamSearch.addEventListener("input", (e) => {
+      steamState.search = e.target.value;
+      renderSteamModal();
+    });
+    elSteamClear.addEventListener("click", () => {
+      steamState.search = "";
+      steamState.priceFilter = "Todos";
+      steamState.tags.clear();
+      elSteamSearch.value = "";
+      renderSteamModal();
+    });
+
+    render();
+    });
+
+    // =========================================================================
+    // BIBLIOTECA STEAM DO NARVORY (EXCLUSIVO DO POPUP — NÃO ENTRA NA LISTA GERAL)
+    // =========================================================================
+    const STEAM_GAMES = [
+      { id: "361420", title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
+      { id: "2141730", title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
+      { id: "1238840", title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 9,95", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 5,57", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "291550", title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
+      { id: "3032020", title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
+      { id: "2881650", title: "Content Warning", players: "Até 4 jogadores", price: "R$ 14,87", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "1313140", title: "Cult of the Lamb", players: "Até 2 jogadores (Local/Remote)", price: "R$ 64,95", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
+      { id: "1422450", title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
+      { id: "548430", title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
+      { id: "1274570", title: "DEVOUR", players: "Até 4 jogadores", price: "R$ 32,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/1274570/" },
+      { id: "1062830", title: "Embr", players: "Até 4 jogadores", price: "R$ 37,99", tags: ["Simulação", "Party", "Co-op"], url: "https://store.steampowered.com/app/1062830/" },
+      { id: "227300", title: "Euro Truck Simulator 2", players: "Até 8 jogadores (Comboio)", price: "R$ 66,99", tags: ["Simulação", "Co-op"], url: "https://store.steampowered.com/app/227300/" },
+      { id: "2089980", title: "Extremely Powerful Capybaras", players: "Até 4 jogadores", price: "R$ 14,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2089980/" },
+      { id: "2195120", title: "Go-Go Town!", players: "Até 4 jogadores", price: "R$ 78,49", tags: ["Simulação", "Casual", "Co-op"], url: "https://store.steampowered.com/app/2195120/" },
+      { id: "1568590", title: "Goose Goose Duck", players: "4–16 jogadores", price: "Grátis", tags: ["Party", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1568590/" },
+      { id: "881020", title: "Granblue Fantasy: Relink", players: "Até 4 jogadores", price: "R$ 129,90", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/881020/" },
+      { id: "2543510", title: "GUNTOUCHABLES", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Ação", "Co-op"], url: "https://store.steampowered.com/app/2543510/" },
+      { id: "1184140", title: "KartRider: Drift", players: "Até 8 jogadores", price: "Grátis", tags: ["Corrida", "Party", "Grátis"], url: "https://store.steampowered.com/app/1184140/" },
+      { id: "500", title: "Left 4 Dead", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/500/" },
+      { id: "550", title: "Left 4 Dead 2", players: "Até 4 jogadores (Co-op)", price: "R$ 33,99", tags: ["FPS", "Zombies", "Co-op"], url: "https://store.steampowered.com/app/550/" },
+      { id: "434650", title: "Lost Castle", players: "Até 4 jogadores", price: "R$ 19,99", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/434650/" },
+      { id: "4704690", title: "MECCHA CHAMELEON", players: "Até 4 jogadores", price: "R$ 23,49", tags: ["Ação", "Party", "Co-op"], url: "https://store.steampowered.com/app/4704690/" },
+      { id: "967050", title: "Pacify", players: "Até 4 jogadores", price: "R$ 16,99", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/967050/" },
+      { id: "3241660", title: "R.E.P.O.", players: "Até 6 jogadores", price: "R$ 29,99", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3241660/" },
+      { id: "1128810", title: "RISK: Global Domination", players: "Até 6 jogadores", price: "Grátis", tags: ["Tabuleiro", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1128810/" },
+      { id: "972660", title: "Spiritfarer®: Edição Farewell", players: "Até 2 jogadores (Local/Remote)", price: "R$ 99,99", tags: ["Casual", "Co-op"], url: "https://store.steampowered.com/app/972660/" },
+      { id: "413150", title: "Stardew Valley", players: "Até 8 jogadores", price: "R$ 24,99", tags: ["Simulação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/413150/" },
+      { id: "2709570", title: "Supermarket Together", players: "Até 16 jogadores", price: "Grátis", tags: ["Simulação", "Party", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/2709570/" },
+      { id: "3823460", title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
+      { id: "3059070", title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
+      { id: "858820", title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
+      { id: "386940", title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 20,24", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "1171690", title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
+      { id: "1570330", title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
+      { id: "2752710", title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
+    ].map((g) => ({
+      ...g,
+      cover: `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.id}/header.jpg`
+    }));
+
+    const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
+    const elSteamModal = document.getElementById("steam-modal");
+    const elOpenSteam = document.getElementById("open-steam-modal");
+    const elCloseSteam = document.getElementById("close-steam-modal");
+    const elSteamSearch = document.getElementById("steam-search");
+    const elSteamClear = document.getElementById("steam-clear");
+    const elSteamPriceFilters = document.getElementById("steam-price-filters");
+    const elSteamTagFilters = document.getElementById("steam-tag-filters");
+    const elSteamCount = document.getElementById("steam-count-label");
+    const elSteamGrid = document.getElementById("steam-grid");
+
+    function renderSteamModal() {
+      const freeCount = STEAM_GAMES.filter((g) => g.price === "Grátis").length;
+      const paidCount = STEAM_GAMES.length - freeCount;
+      renderPillList(
+        elSteamPriceFilters,
+        [
+          { name: "Todos", count: STEAM_GAMES.length },
+          { name: "Grátis", count: freeCount },
+          { name: "Pagos", count: paidCount }
+        ],
+        (n) => steamState.priceFilter === n,
+        (n) => { steamState.priceFilter = n; renderSteamModal(); }
+      );
+
+      const tagCounts = new Map();
+      STEAM_GAMES.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+      const tagItems = Array.from(tagCounts.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+      renderPillList(elSteamTagFilters, tagItems, (n) => steamState.tags.has(n), (n) => {
+        if (steamState.tags.has(n)) steamState.tags.delete(n);
+        else steamState.tags.add(n);
+        renderSteamModal();
+      }, "#");
+
+      const visible = STEAM_GAMES.filter((g) => {
+        if (steamState.priceFilter === "Grátis" && g.price !== "Grátis") return false;
+        if (steamState.priceFilter === "Pagos" && g.price === "Grátis") return false;
+        for (const t of steamState.tags) {
+          if (!g.tags.includes(t)) return false;
+        }
+        if (steamState.search.trim()) {
+          const q = steamState.search.trim().toLowerCase();
+          if (![g.title, g.players, g.price, ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      elSteamCount.textContent = `Mostrando ${visible.length} de ${STEAM_GAMES.length} jogos da biblioteca Steam`;
+      if (!visible.length) {
+        elSteamGrid.innerHTML = `<div class="empty-state">Nenhum jogo da Steam encontrado com esses filtros.</div>`;
+        return;
+      }
+
+      elSteamGrid.innerHTML = visible.map((g) => {
+        const title = escapeHtml(g.title);
+        const players = escapeHtml(g.players);
+        const price = escapeHtml(g.price);
+        const isPaid = g.price !== "Grátis";
+        const cover = safeUrl(g.cover);
+        const url = safeUrl(g.url);
+        return `
+          <article class="card">
+            <div class="cover-wrap">
+              <img class="card-cover" src="${cover}" alt="Capa de ${title}" loading="lazy" />
+              <div class="cover-fallback">🎮</div>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                <span class="players-badge">👥 ${players}</span>
+              </div>
+              <h2>${title}</h2>
+              <div class="tags">
+                ${g.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
+              </div>
+              <div class="card-footer">
+                <span class="source-badge">Steam</span>
+                <div class="footer-btns">
+                  <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
+                  <a class="play-btn" href="${url}" target="_blank" rel="noopener noreferrer">Steam ↗</a>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      elSteamGrid.querySelectorAll(".card-cover").forEach((img) => {
+        img.addEventListener("error", () => img.parentElement.classList.add("broken"));
+      });
+      elSteamGrid.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = `Bora jogar ${btn.getAttribute("data-title")} na Steam? 👉 ${btn.getAttribute("data-url")}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            const old = btn.textContent;
+            btn.textContent = "Copiado! ✅";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+          } catch {
+            prompt("Copie o convite:", text);
+          }
+        });
+      });
+    }
+
+    elOpenSteam.addEventListener("click", () => {
+      elSteamModal.classList.add("open");
+      renderSteamModal();
+    });
+    elCloseSteam.addEventListener("click", () => elSteamModal.classList.remove("open"));
+    elSteamModal.addEventListener("click", (e) => {
+      if (e.target === elSteamModal) elSteamModal.classList.remove("open");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") elSteamModal.classList.remove("open");
+    });
+    elSteamSearch.addEventListener("input", (e) => {
+      steamState.search = e.target.value;
+      renderSteamModal();
+    });
+    elSteamClear.addEventListener("click", () => {
+      steamState.search = "";
+      steamState.priceFilter = "Todos";
+      steamState.tags.clear();
+      elSteamSearch.value = "";
+      renderSteamModal();
     });
 
     render();
