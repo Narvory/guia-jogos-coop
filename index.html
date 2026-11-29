@@ -628,6 +628,24 @@
       border: 1px solid rgba(34, 197, 94, 0.48);
       white-space: nowrap;
     }
+
+    .sale-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      white-space: nowrap;
+    }
+
+    .price-strike {
+      text-decoration: line-through;
+      opacity: 0.65;
+      font-weight: 500;
+      margin-right: 4px;
+    }
   </style>
 </head>
 <body>
@@ -1583,7 +1601,7 @@
         id: `steam-${g.id}`,
         source: "Steam",
         friction: getSteamPriceTier(g.price),
-        waitPromo: parseBrlPrice(g.price) > 75,
+        waitPromo: parseBrlPrice(g.price) > 75 && !g.discount,
         mobile: false
       }));
       const russosFeatured = RUSSOS_GAMES.filter((g) => g.featured).map((g, i) => ({
@@ -1733,6 +1751,7 @@
                     <span class="source-badge">${source}</span>
                     ${g.mobile ? `<span class="mobile-badge">📱 Mobile</span>` : ""}
                     ${g.rpt ? `<span class="rpt-badge">🎮 Remote Play</span>` : ""}
+                    ${g.discount ? `<span class="sale-badge">🔥 -${Number(g.discount)}% PROMO</span>` : ""}
                     ${g.waitPromo ? `<span class="promo-badge">🏷️ Aguardar Promoção</span>` : ""}
                   </div>
                   <span class="players-badge">👥 ${players}</span>
@@ -1743,7 +1762,7 @@
                   ${(g.tags || []).map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join("")}
                 </div>
                 <div class="card-footer">
-                  <span class="friction-badge">${friction}</span>
+                  <span class="friction-badge">${g.discount ? `<span class="price-strike">${escapeHtml(g.price)}</span> ${escapeHtml(g.promoPrice)}` : friction}</span>
                   <div class="footer-btns">
                     <button type="button" class="copy-btn" data-title="${title}" data-url="${url}">📋 Copiar</button>
                     ${url ? `<a class="play-btn" data-id="${id}" href="${url}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>` : ""}
@@ -1833,12 +1852,12 @@
     const STEAM_GAMES = [
       { id: "361420", featured: true, rpt: false, title: "ASTRONEER", players: "Até 4 jogadores", price: "R$ 88,99", description: "Explore planetas, escave terreno e construa bases espaciais em equipe.", tags: ["Sobrevivência", "Sandbox", "Co-op"], url: "https://store.steampowered.com/app/361420/" },
       { id: "2141730", rpt: false, title: "Backrooms: Escape Together", players: "Até 6 jogadores", price: "R$ 32,99", description: "Terror cooperativo nos níveis das Backrooms com chat de proximidade e puzzles.", tags: ["Terror", "Co-op"], url: "https://store.steampowered.com/app/2141730/" },
-      { id: "1238840", featured: true, superStar: true, rpt: false, title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 199,00", description: "FPS épico da 1ª Guerra Mundial com esquadrões e veículos em mapas massivos.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
-      { id: "1238860", rpt: false, title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 199,00", description: "Guerra moderna em larga escala com destruição de cenários e jogo em esquadrão.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
-      { id: "960090", rpt: false, title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 27,89", description: "Tower defense viciante com dezenas de torres, heróis e modo co-op.", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
+      { id: "1238840", featured: true, superStar: true, rpt: false, title: "Battlefield™ 1", players: "Até 64 jogadores", price: "R$ 199,00", promoPrice: "R$ 9,95", discount: 95, description: "FPS épico da 1ª Guerra Mundial com esquadrões e veículos em mapas massivos.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238840/" },
+      { id: "1238860", rpt: false, title: "Battlefield 4™", players: "Até 64 jogadores", price: "R$ 199,00", promoPrice: "R$ 9,95", discount: 95, description: "Guerra moderna em larga escala com destruição de cenários e jogo em esquadrão.", tags: ["FPS", "Ação", "Multiplayer"], url: "https://store.steampowered.com/app/1238860/" },
+      { id: "960090", rpt: false, title: "Bloons TD 6", players: "Até 4 jogadores", price: "R$ 27,89", promoPrice: "R$ 5,57", discount: 80, description: "Tower defense viciante com dezenas de torres, heróis e modo co-op.", tags: ["Estratégia", "Co-op"], url: "https://store.steampowered.com/app/960090/" },
       { id: "291550", rpt: true, title: "Brawlhalla", players: "Até 8 jogadores", price: "Grátis", description: "Luta em plataforma estilo Smash Bros (2v2, todos contra todos) com crossplay.", tags: ["Ação", "Party", "Grátis"], url: "https://store.steampowered.com/app/291550/" },
       { id: "3032020", rpt: false, title: "Cast & Spell", players: "Até 8 jogadores", price: "R$ 16,99", description: "Combate mágico em primeira pessoa combinando feitiços elementais contra inimigos ou em grupo.", tags: ["Ação", "Co-op", "FPS"], url: "https://store.steampowered.com/app/3032020/" },
-      { id: "2881650", rpt: false, title: "Content Warning", players: "Até 4 jogadores", price: "R$ 23,99", description: "Filme monstros bizarros com seus amigos e tente viralizar no SpöökTube antes de morrer.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
+      { id: "2881650", rpt: false, title: "Content Warning", players: "Até 4 jogadores", price: "R$ 23,99", promoPrice: "R$ 14,87", discount: 38, description: "Filme monstros bizarros com seus amigos e tente viralizar no SpöökTube antes de morrer.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/2881650/" },
       { id: "1313140", rpt: true, title: "Cult of the Lamb", players: "Até 2 jogadores", price: "R$ 64,95", description: "Construa um culto fofo e sinistro e enfrente masmorras em dupla (Cordero & Bode).", tags: ["Ação", "RPG", "Co-op"], url: "https://store.steampowered.com/app/1313140/" },
       { id: "1422450", rpt: false, title: "Deadlock", players: "6v6 (12 jogadores)", price: "Grátis", description: "Hero shooter 3ª pessoa + MOBA da Valve em 4 rotas para jogar em squad.", tags: ["FPS", "Ação", "Estratégia", "Grátis"], url: "https://store.steampowered.com/app/1422450/" },
       { id: "548430", featured: true, rpt: false, title: "Deep Rock Galactic", players: "Até 4 jogadores", price: "R$ 73,99", description: "Anões espaciais minerando cavernas destrutíveis e enfrentando enxames alienígenas.", tags: ["FPS", "Co-op", "Ação"], url: "https://store.steampowered.com/app/548430/" },
@@ -1863,7 +1882,7 @@
       { id: "3823460", rpt: false, title: "That One Otter Game", players: "Até 4 jogadores", price: "Grátis", cover: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3823460/356b1510f030bc75e867126e5b33824c411cba5d/header.jpg", description: "Lontras fofas em minigames e desafios cooperativos curtos e divertidos.", tags: ["Party", "Casual", "Co-op", "Grátis"], url: "https://store.steampowered.com/app/3823460/" },
       { id: "3059070", rpt: false, title: "The Headliners", players: "Até 4 jogadores", price: "R$ 26,49", description: "Jornalistas invadindo cidades tomadas por monstros para tirar fotos e sobreviver juntos.", tags: ["Terror", "Party", "Co-op"], url: "https://store.steampowered.com/app/3059070/" },
       { id: "858820", rpt: false, title: "Tribes of Midgard", players: "Até 10 jogadores", price: "R$ 39,99", description: "Sobrevivência e RPG nórdico: defendam a vila contra gigantes durante o Ragnarök.", tags: ["Sobrevivência", "RPG", "Co-op"], url: "https://store.steampowered.com/app/858820/" },
-      { id: "386940", featured: true, rpt: true, title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 44,99", description: "Plataforma party onde todos constroem armadilhas na fase ao mesmo tempo para sabotar os amigos.", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
+      { id: "386940", featured: true, rpt: true, title: "Ultimate Chicken Horse", players: "Até 4 jogadores", price: "R$ 44,99", promoPrice: "R$ 20,24", discount: 55, description: "Plataforma party onde todos constroem armadilhas na fase ao mesmo tempo para sabotar os amigos.", tags: ["Party", "Multiplayer"], url: "https://store.steampowered.com/app/386940/" },
       { id: "1171690", rpt: false, title: "Wayfinder", players: "Até 3 jogadores", price: "R$ 54,99", description: "Action RPG cooperativo com masmorras personalizáveis, loot e heróis variados.", tags: ["RPG", "Ação", "Co-op"], url: "https://store.steampowered.com/app/1171690/" },
       { id: "1570330", rpt: false, title: "West Hunt", players: "Até 4 jogadores", price: "R$ 20,69", description: "Gato e rato no Velho Oeste: xerife tenta identificar fora-da-lei infiltrados entre NPCs.", tags: ["Party", "Estratégia"], url: "https://store.steampowered.com/app/1570330/" },
       { id: "2752710", rpt: true, title: "WHAT THE PAK?!", players: "Até 8 jogadores", price: "R$ 18,00", description: "Party game caótico estilo Fall Guys com minigames rápidos e física engraçada.", tags: ["Party", "Ação"], url: "https://store.steampowered.com/app/2752710/" }
@@ -1940,7 +1959,10 @@
         const players = escapeHtml(g.players);
         const price = escapeHtml(g.price);
         const isPaid = parseBrlPrice(g.price) > 0;
-        const waitPromo = parseBrlPrice(g.price) > 75;
+        const waitPromo = parseBrlPrice(g.price) > 75 && !g.discount;
+        const priceHtml = g.discount
+          ? `<span class="price-strike">${price}</span> ${escapeHtml(g.promoPrice)}`
+          : price;
         const cover = safeUrl(g.cover);
         const url = safeUrl(g.url);
         return `
@@ -1952,8 +1974,9 @@
             <div class="card-body">
               <div class="card-top">
                 <div class="badges-left">
-                  <span class="price-badge ${isPaid ? "paid" : ""}">${price}</span>
+                  <span class="price-badge ${isPaid ? "paid" : ""}">${priceHtml}</span>
                   ${g.rpt ? `<span class="rpt-badge">🎮 Remote Play</span>` : ""}
+                  ${g.discount ? `<span class="sale-badge">🔥 -${Number(g.discount)}% PROMO</span>` : ""}
                   ${waitPromo ? `<span class="promo-badge">🏷️ Aguardar Promoção</span>` : ""}
                 </div>
                 <span class="players-badge">👥 ${players}</span>
