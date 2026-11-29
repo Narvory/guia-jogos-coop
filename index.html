@@ -1586,8 +1586,11 @@
       return Number.isFinite(num) ? num : 0;
     }
 
-    function getSteamPriceTier(priceStr) {
-      const val = parseBrlPrice(priceStr);
+    function getSteamPriceTier(gameOrPrice) {
+      const effective = typeof gameOrPrice === "object" && gameOrPrice !== null
+        ? (gameOrPrice.promoPrice || gameOrPrice.price)
+        : gameOrPrice;
+      const val = parseBrlPrice(effective);
       if (val <= 0) return "🆓 Grátis";
       if (val <= 10) return "💸 Até R$ 10";
       if (val <= 35) return "💵 Até R$ 35";
@@ -1600,8 +1603,8 @@
         ...g,
         id: `steam-${g.id}`,
         source: "Steam",
-        friction: getSteamPriceTier(g.price),
-        waitPromo: parseBrlPrice(g.price) > 75 && !g.discount,
+        friction: getSteamPriceTier(g),
+        waitPromo: parseBrlPrice(g.promoPrice || g.price) > 75,
         mobile: false,
         _popupOnly: !g.featured
       }));
@@ -1913,11 +1916,11 @@
     const elSteamGrid = document.getElementById("steam-grid");
 
     function renderSteamModal() {
-      const freeCount = STEAM_GAMES.filter((g) => parseBrlPrice(g.price) === 0).length;
-      const tier10 = STEAM_GAMES.filter((g) => getSteamPriceTier(g.price) === "💸 Até R$ 10").length;
-      const tier35 = STEAM_GAMES.filter((g) => getSteamPriceTier(g.price) === "💵 Até R$ 35").length;
-      const tier75 = STEAM_GAMES.filter((g) => getSteamPriceTier(g.price) === "💳 Até R$ 75").length;
-      const tier75Plus = STEAM_GAMES.filter((g) => getSteamPriceTier(g.price) === "🏷️ R$ 75+ (Aguardar promo)").length;
+      const freeCount = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "🆓 Grátis").length;
+      const tier10 = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "💸 Até R$ 10").length;
+      const tier35 = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "💵 Até R$ 35").length;
+      const tier75 = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "💳 Até R$ 75").length;
+      const tier75Plus = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "🏷️ R$ 75+ (Aguardar promo)").length;
       const rptCount = STEAM_GAMES.filter((g) => g.rpt).length;
       renderPillList(
         elSteamPriceFilters,
@@ -1944,7 +1947,7 @@
       }, "#");
 
       const visible = STEAM_GAMES.filter((g) => {
-        const tier = getSteamPriceTier(g.price);
+        const tier = getSteamPriceTier(g);
         if (steamState.priceFilter === "🎮 Remote Play Together (só 1 compra!)" && !g.rpt) return false;
         else if (steamState.priceFilter !== "Todos" && steamState.priceFilter !== "🎮 Remote Play Together (só 1 compra!)" && tier !== steamState.priceFilter) return false;
         for (const t of steamState.tags) {
@@ -1952,7 +1955,7 @@
         }
         if (steamState.search.trim()) {
           const q = steamState.search.trim().toLowerCase();
-          if (![g.title, g.description, g.players, g.price, tier, g.rpt ? "remote play together" : "", ...g.tags].join(" ").toLowerCase().includes(q)) return false;
+          if (![g.title, g.description, g.players, g.price, g.promoPrice || "", tier, g.rpt ? "remote play together" : "", ...g.tags].join(" ").toLowerCase().includes(q)) return false;
         }
         return true;
       });
@@ -1969,7 +1972,7 @@
         const players = escapeHtml(g.players);
         const price = escapeHtml(g.price);
         const isPaid = parseBrlPrice(g.price) > 0;
-        const waitPromo = parseBrlPrice(g.price) > 75 && !g.discount;
+        const waitPromo = parseBrlPrice(g.promoPrice || g.price) > 75;
         const priceHtml = g.discount
           ? `<span class="price-strike">${price}</span> ${escapeHtml(g.promoPrice)}`
           : price;
