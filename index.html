@@ -689,6 +689,11 @@
       </div>
 
       <div class="filter-group">
+        <span class="filter-label">Recursos</span>
+        <div id="feature-filters" class="pills"></div>
+      </div>
+
+      <div class="filter-group">
         <span class="filter-label">Tags</span>
         <div id="tag-filters" class="pills"></div>
       </div>
@@ -1668,6 +1673,7 @@
       search: "",
       source: "Todas",
       friction: "Todas",
+      remotePlay: false,
       tags: new Set(),
       showAll: false,
       sort: "featured"
@@ -1678,6 +1684,7 @@
     const elSort = document.getElementById("sort-mode");
     const elSourceFilters = document.getElementById("source-filters");
     const elFrictionFilters = document.getElementById("friction-filters");
+    const elFeatureFilters = document.getElementById("feature-filters");
     const elTagFilters = document.getElementById("tag-filters");
     const elSectionHeading = document.getElementById("section-heading");
     const elGrid = document.getElementById("games-grid");
@@ -1726,7 +1733,7 @@
     }
 
     function hasActiveFilters() {
-      return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.tags.size > 0;
+      return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.remotePlay || state.tags.size > 0;
     }
 
     function countBy(field) {
@@ -1744,11 +1751,7 @@
     function getAllTags() {
       const pool = getHomepagePool();
       const counts = new Map();
-      pool.forEach((g) => {
-        const seen = new Set(g.tags || []);
-        if (g.rpt) seen.add("Remote Play");
-        seen.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
-      });
+      pool.forEach((g) => (g.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
       return Array.from(counts.entries())
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([name, count]) => ({ name, count }));
@@ -1775,6 +1778,20 @@
         state.friction = state.friction === n ? "Todas" : n;
         render();
       });
+      const pool = getHomepagePool();
+      const rptCount = pool.filter((g) => g.rpt).length;
+      renderPillList(
+        elFeatureFilters,
+        [
+          { name: "Todos", count: pool.length },
+          { name: "🎮 Remote Play", count: rptCount }
+        ],
+        (n) => (n === "Todos" ? !state.remotePlay : state.remotePlay),
+        (n) => {
+          state.remotePlay = n === "Todos" ? false : !state.remotePlay;
+          render();
+        }
+      );
       renderPillList(elTagFilters, getAllTags(), (n) => state.tags.has(n), (n) => {
         if (state.tags.has(n)) state.tags.delete(n);
         else state.tags.add(n);
@@ -1785,11 +1802,9 @@
     function matches(game) {
       if (state.source !== "Todas" && game.source !== state.source) return false;
       if (state.friction !== "Todas" && game.friction !== state.friction) return false;
+      if (state.remotePlay && !game.rpt) return false;
       for (const t of state.tags) {
-        const hasTag = t === "Remote Play"
-          ? (Boolean(game.rpt) || (game.tags || []).includes("Remote Play"))
-          : (game.tags || []).includes(t);
-        if (!hasTag) return false;
+        if (!(game.tags || []).includes(t)) return false;
       }
       if (state.search.trim()) {
         const q = state.search.trim().toLowerCase();
@@ -1963,6 +1978,7 @@
       state.search = "";
       state.source = "Todas";
       state.friction = "Todas";
+      state.remotePlay = false;
       state.tags.clear();
       state.showAll = false;
       state.sort = "featured";
