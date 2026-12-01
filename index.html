@@ -1744,7 +1744,11 @@
     function getAllTags() {
       const pool = getHomepagePool();
       const counts = new Map();
-      pool.forEach((g) => (g.tags || []).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+      pool.forEach((g) => {
+        const seen = new Set(g.tags || []);
+        if (g.rpt) seen.add("Remote Play");
+        seen.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+      });
       return Array.from(counts.entries())
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([name, count]) => ({ name, count }));
@@ -1782,11 +1786,14 @@
       if (state.source !== "Todas" && game.source !== state.source) return false;
       if (state.friction !== "Todas" && game.friction !== state.friction) return false;
       for (const t of state.tags) {
-        if (!(game.tags || []).includes(t)) return false;
+        const hasTag = t === "Remote Play"
+          ? (Boolean(game.rpt) || (game.tags || []).includes("Remote Play"))
+          : (game.tags || []).includes(t);
+        if (!hasTag) return false;
       }
       if (state.search.trim()) {
         const q = state.search.trim().toLowerCase();
-        const hay = [game.title, game.source, game.friction, game.description, game.players, ...(game.tags || [])]
+        const hay = [game.title, game.source, game.friction, game.description, game.players, game.rpt ? "remote play" : "", ...(game.tags || [])]
           .join(" ")
           .toLowerCase();
         if (!hay.includes(q)) return false;
