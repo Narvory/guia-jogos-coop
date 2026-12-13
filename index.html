@@ -1655,7 +1655,8 @@
 
     function loadClicks() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
       } catch {
         return {};
       }
@@ -1693,8 +1694,9 @@
     const elTotalCount = document.getElementById("total-count");
 
     function parseBrlPrice(priceStr) {
-      if (!priceStr || priceStr === "Grátis") return 0;
-      const num = parseFloat(String(priceStr).replace("R$", "").replace(/\./g, "").replace(",", ".").trim());
+      const raw = String(priceStr || "").trim();
+      if (!raw || raw === "Grátis" || !raw.includes("R$")) return 0;
+      const num = parseFloat(raw.replace("R$", "").replace(/\./g, "").replace(",", ".").trim());
       return Number.isFinite(num) ? num : 0;
     }
 
@@ -1702,7 +1704,11 @@
       const effective = typeof gameOrPrice === "object" && gameOrPrice !== null
         ? (gameOrPrice.promoPrice || gameOrPrice.price)
         : gameOrPrice;
-      const val = parseBrlPrice(effective);
+      const raw = String(effective || "").trim();
+      if (!raw || (raw !== "Grátis" && !raw.includes("R$"))) {
+        return "⏳ Em breve / Sem preço";
+      }
+      const val = parseBrlPrice(raw);
       if (val <= 0) return "🆓 Grátis";
       if (val <= 10) return "💸 Até R$ 10";
       if (val <= 35) return "💵 Até R$ 35";
@@ -1720,9 +1726,17 @@
         mobile: false,
         _popupOnly: !g.featured
       }));
+      function slugifyTitle(title) {
+        return String(title || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      }
       const russosAll = RUSSOS_GAMES.map((g, i) => ({
         ...g,
-        id: `russos-${i}`,
+        id: `russos-${slugifyTitle(g.title) || i}`,
         source: "Coops Russos",
         friction: "📁 Sem link",
         mobile: false,
@@ -1763,7 +1777,11 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `pill ${isActive(name) ? "active" : ""}`;
-        btn.innerHTML = `${prefix}${name} <span class="count">(${count})</span>`;
+        btn.textContent = `${prefix}${name} `;
+        const countEl = document.createElement("span");
+        countEl.className = "count";
+        countEl.textContent = `(${count})`;
+        btn.appendChild(countEl);
         btn.addEventListener("click", () => onClick(name));
         container.appendChild(btn);
       });
@@ -2036,6 +2054,13 @@
     const steamState = { search: "", priceFilter: "Todos", tags: new Set() };
     const elSteamModal = document.getElementById("steam-modal");
     const elOpenSteam = document.getElementById("open-steam-modal");
+    const elSteamModalTitle = document.getElementById("steam-modal-title");
+    if (elOpenSteam) {
+      elOpenSteam.textContent = `🎮 Jogos Steam que o Narvory possui (${STEAM_GAMES.length})`;
+    }
+    if (elSteamModalTitle) {
+      elSteamModalTitle.textContent = `🎮 Jogos Steam que o Narvory possui (${STEAM_GAMES.length})`;
+    }
     const elCloseSteam = document.getElementById("close-steam-modal");
     const elSteamSearch = document.getElementById("steam-search");
     const elSteamClear = document.getElementById("steam-clear");
@@ -2050,18 +2075,23 @@
       const tier35 = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "💵 Até R$ 35").length;
       const tier75 = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "💳 Até R$ 75").length;
       const tier75Plus = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "🏷️ R$ 75+ (Aguardar promo)").length;
+      const soonCount = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "⏳ Em breve / Sem preço").length;
       const rptCount = STEAM_GAMES.filter((g) => g.rpt).length;
+      const priceFilters = [
+        { name: "Todos", count: STEAM_GAMES.length },
+        { name: "🎮 Remote Play Together (só 1 compra!)", count: rptCount },
+        { name: "🆓 Grátis", count: freeCount },
+        { name: "💸 Até R$ 10", count: tier10 },
+        { name: "💵 Até R$ 35", count: tier35 },
+        { name: "💳 Até R$ 75", count: tier75 },
+        { name: "🏷️ R$ 75+ (Aguardar promo)", count: tier75Plus },
+      ];
+      if (soonCount > 0) {
+        priceFilters.push({ name: "⏳ Em breve / Sem preço", count: soonCount });
+      }
       renderPillList(
         elSteamPriceFilters,
-        [
-          { name: "Todos", count: STEAM_GAMES.length },
-          { name: "🎮 Remote Play Together (só 1 compra!)", count: rptCount },
-          { name: "🆓 Grátis", count: freeCount },
-          { name: "💸 Até R$ 10", count: tier10 },
-          { name: "💵 Até R$ 35", count: tier35 },
-          { name: "💳 Até R$ 75", count: tier75 },
-          { name: "🏷️ R$ 75+ (Aguardar promo)", count: tier75Plus }
-        ],
+        priceFilters,
         (n) => steamState.priceFilter === n,
         (n) => { steamState.priceFilter = steamState.priceFilter === n ? "Todos" : n; renderSteamModal(); }
       );
@@ -2244,6 +2274,13 @@
     const russosState = { search: "", tags: new Set() };
     const elRussosModal = document.getElementById("russos-modal");
     const elOpenRussos = document.getElementById("open-russos-modal");
+    const elRussosModalTitle = document.getElementById("russos-modal-title");
+    if (elOpenRussos) {
+      elOpenRussos.textContent = `🪆 Coops Russos (${RUSSOS_GAMES.length})`;
+    }
+    if (elRussosModalTitle) {
+      elRussosModalTitle.textContent = `🪆 Coops Russos (${RUSSOS_GAMES.length})`;
+    }
     const elCloseRussos = document.getElementById("close-russos-modal");
     const elRussosSearch = document.getElementById("russos-search");
     const elRussosClear = document.getElementById("russos-clear");
