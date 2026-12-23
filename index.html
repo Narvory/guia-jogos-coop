@@ -1695,6 +1695,7 @@
       source: "Todas",
       friction: "Todas",
       remotePlay: false,
+      onSale: false,
       tags: new Set(),
       showAll: false,
       sort: "featured"
@@ -1767,7 +1768,7 @@
     }
 
     function hasActiveFilters() {
-      return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.remotePlay || state.tags.size > 0;
+      return Boolean(state.search.trim()) || state.source !== "Todas" || state.friction !== "Todas" || state.remotePlay || state.onSale || state.tags.size > 0;
     }
 
     function countBy(field) {
@@ -1818,15 +1819,28 @@
       });
       const pool = getHomepagePool();
       const rptCount = pool.filter((g) => g.rpt).length;
+      const promoCount = pool.filter((g) => Number(g.discount) > 0).length;
       renderPillList(
         elFeatureFilters,
         [
           { name: "Todos", count: pool.length },
-          { name: "🎮 Remote Play", count: rptCount }
+          { name: "🎮 Remote Play", count: rptCount },
+          { name: "🔥 Em promoção", count: promoCount }
         ],
-        (n) => (n === "Todos" ? !state.remotePlay : state.remotePlay),
         (n) => {
-          state.remotePlay = n === "Todos" ? false : !state.remotePlay;
+          if (n === "Todos") return !state.remotePlay && !state.onSale;
+          if (n === "🎮 Remote Play") return state.remotePlay;
+          return state.onSale;
+        },
+        (n) => {
+          if (n === "Todos") {
+            state.remotePlay = false;
+            state.onSale = false;
+          } else if (n === "🎮 Remote Play") {
+            state.remotePlay = !state.remotePlay;
+          } else if (n === "🔥 Em promoção") {
+            state.onSale = !state.onSale;
+          }
           render();
         }
       );
@@ -1841,6 +1855,7 @@
       if (state.source !== "Todas" && game.source !== state.source) return false;
       if (state.friction !== "Todas" && game.friction !== state.friction) return false;
       if (state.remotePlay && !game.rpt) return false;
+      if (state.onSale && !(Number(game.discount) > 0)) return false;
       for (const t of state.tags) {
         if (!(game.tags || []).includes(t)) return false;
       }
@@ -2017,6 +2032,7 @@
       state.source = "Todas";
       state.friction = "Todas";
       state.remotePlay = false;
+      state.onSale = false;
       state.tags.clear();
       state.showAll = false;
       state.sort = "featured";
@@ -2098,8 +2114,10 @@
       const tier75Plus = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "🏷️ R$ 75+ (Aguardar promo)").length;
       const soonCount = STEAM_GAMES.filter((g) => getSteamPriceTier(g) === "⏳ Em breve / Sem preço").length;
       const rptCount = STEAM_GAMES.filter((g) => g.rpt).length;
+      const promoCount = STEAM_GAMES.filter((g) => Number(g.discount) > 0).length;
       const priceFilters = [
         { name: "Todos", count: STEAM_GAMES.length },
+        { name: "🔥 Em promoção", count: promoCount },
         { name: "🎮 Remote Play Together (só 1 compra!)", count: rptCount },
         { name: "🆓 Grátis", count: freeCount },
         { name: "💸 Até R$ 10", count: tier10 },
@@ -2128,8 +2146,9 @@
 
       const visible = STEAM_GAMES.filter((g) => {
         const tier = getSteamPriceTier(g);
-        if (steamState.priceFilter === "🎮 Remote Play Together (só 1 compra!)" && !g.rpt) return false;
-        else if (steamState.priceFilter !== "Todos" && steamState.priceFilter !== "🎮 Remote Play Together (só 1 compra!)" && tier !== steamState.priceFilter) return false;
+        if (steamState.priceFilter === "🔥 Em promoção" && !(Number(g.discount) > 0)) return false;
+        else if (steamState.priceFilter === "🎮 Remote Play Together (só 1 compra!)" && !g.rpt) return false;
+        else if (steamState.priceFilter !== "Todos" && steamState.priceFilter !== "🔥 Em promoção" && steamState.priceFilter !== "🎮 Remote Play Together (só 1 compra!)" && tier !== steamState.priceFilter) return false;
         for (const t of steamState.tags) {
           if (!g.tags.includes(t)) return false;
         }
